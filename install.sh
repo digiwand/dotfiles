@@ -35,6 +35,16 @@ link_file() {
   echo "LINK $dest -> $src"
 }
 
+is_placeholder_identity() {
+  local name email
+  name="$(git config --global user.name 2>/dev/null || true)"
+  email="$(git config --global user.email 2>/dev/null || true)"
+  [[ -z "$name" || -z "$email" \
+    || "$name" == "YOUR_GITHUB_USERNAME" \
+    || "$email" == *"YOUR_ID"* \
+    || "$email" == *"USERNAME@users.noreply"* ]]
+}
+
 FORCE=0
 for arg in "$@"; do
   case "$arg" in
@@ -42,7 +52,7 @@ for arg in "$@"; do
     --help|-h)
       echo "Usage: ./install.sh [--force]"
       echo "  Symlinks zsh/git/claude configs into your home directory."
-      echo "  Does not write user.name / user.email — copy git/gitconfig.local.example to ~/.gitconfig.local."
+      echo "  Does not write user.name / user.email — edit ~/.gitconfig.local after install."
       exit 0
       ;;
   esac
@@ -56,11 +66,10 @@ link_file "$DOTFILES_ROOT/git/gitconfig" "$HOME/.gitconfig" "$FORCE"
 mkdir -p "$HOME/.claude"
 link_file "$DOTFILES_ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" "$FORCE"
 
-if [[ ! -f "$HOME/.claude/settings.json" ]]; then
-  if [[ -f "$DOTFILES_ROOT/claude/settings.json.example" ]]; then
-    cp "$DOTFILES_ROOT/claude/settings.json.example" "$HOME/.claude/settings.json"
-    echo "CREATED $HOME/.claude/settings.json from example (edit locally; not tracked)"
-  fi
+# Settings stay local; only create from example if missing (not a symlink into the repo).
+if [[ ! -e "$HOME/.claude/settings.json" ]]; then
+  cp "$DOTFILES_ROOT/claude/settings.json.example" "$HOME/.claude/settings.json"
+  echo "CREATED $HOME/.claude/settings.json from example (edit locally; not tracked)"
 else
   echo "OK  $HOME/.claude/settings.json (left in place)"
 fi
@@ -73,5 +82,12 @@ else
 fi
 
 echo
+if is_placeholder_identity; then
+  echo "WARNING: Git identity is missing or still a placeholder."
+  echo "  Edit ~/.gitconfig.local, then verify with: git config --global --get-regexp '^user\\.'"
+else
+  echo "Git identity: $(git config --global user.name) <$(git config --global user.email)>"
+fi
+
+echo
 echo "install.sh completed"
-echo "Next: edit ~/.gitconfig.local with your Git identity (not committed to this repo)."
