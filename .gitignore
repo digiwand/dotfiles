@@ -1,0 +1,21 @@
+# Editor / OS junk
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local identity — never commit
+.gitconfig.local
+git/gitconfig.local
+
+# Local Claude overrides (may contain tokens / machine preferences)
+claude/settings.json
+.claude/
+
+# Local env overrides
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519

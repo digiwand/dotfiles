@@ -1,0 +1,17 @@
+# Shared git settings. Identity lives in ~/.gitconfig.local (see gitconfig.local.example).
+[include]
+	path = ~/.gitconfig.local
+
+[pager]
+	branch = false
+
+[alias]
+	br = branch
+	ci = commit
+	co = checkout
+	cp = cherry-pick
+	last = log -1 HEAD
+	ss = stash --include-untracked
+	st = status
+	unstage = reset HEAD --
+	l = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit

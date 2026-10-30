@@ -1,0 +1,22 @@
+# Path to your oh-my-zsh installation.
+export ZSH="$HOME/git/.oh-my-zsh"
+
+# Path to this dotfiles repo
+export DOTFILES_HOME="$HOME/git/dotfiles"
+
+# Custom env: PATH, nvm, aliases, and more
+if [ -f "$DOTFILES_HOME/zsh/env.zsh" ]; then
+  # shellcheck source=/dev/null
+  source "$DOTFILES_HOME/zsh/env.zsh"
+fi
+
+ZSH_CACHE_DIR="$ZSH/cache"
+
+# Custom themes live in this repo (Oh My Zsh looks under $ZSH_CUSTOM/themes)
+ZSH_CUSTOM="$DOTFILES_HOME/zsh"
+ZSH_THEME="sea"
+
+plugins=(gitfast nvm)
+
+# shellcheck source=/dev/null
+source "$ZSH/oh-my-zsh.sh"
