@@ -2,13 +2,41 @@
 
 Personal shell, git, scripts, and Claude Code setup.
 
+## Quick start
+
+```shell
+# 1. Clone
+git clone git@github.com:digiwand/dotfiles.git ~/git/dotfiles
+cd ~/git/dotfiles
+
+# 2. Oh My Zsh (https://github.com/ohmyzsh/ohmyzsh#basic-installation)
+#    Prefers ~/.oh-my-zsh; also detects ~/git/.oh-my-zsh
+
+# 3. Symlink configs
+./install.sh
+
+# 4. Set Git identity (local only — never commit this file)
+$EDITOR ~/.gitconfig.local
+
+# 5. Optional: use zsh as login shell
+chsh -s /bin/zsh
+```
+
+Use `./install.sh --force` only when you intend to replace existing `~/.zshrc` / `~/.gitconfig` (files are backed up first).  
+`./uninstall.sh` removes symlinks that point into this repo and leaves local identity/settings alone.
+
+SSH setup (if needed): https://docs.github.com/en/authentication/connecting-to-github-with-ssh
+
+## Layout
+
 ```text
 dotfiles/
   zsh/          # zshrc, env, aliases, Oh My Zsh theme
   git/          # shared gitconfig (identity is local-only)
-  scripts/      # PATH utilities
+  scripts/      # optional PATH utilities
   claude/       # Claude Code scaffolds
   install.sh    # symlinks into $HOME
+  uninstall.sh  # removes those symlinks
 ```
 
 ## Tracked vs local
@@ -19,51 +47,11 @@ dotfiles/
 | `git/gitconfig.local.example` (placeholders) | `~/.aliases` (optional machine aliases) |
 | `claude/settings.json.example` | `~/.claude/settings.json` |
 
-## Install
-
-##### 1. SSH (if needed)
-
-https://docs.github.com/en/authentication/connecting-to-github-with-ssh
-
-##### 2. Clone into `~/git`
-
-```shell
-git clone git@github.com:digiwand/dotfiles.git ~/git/dotfiles
-cd ~/git/dotfiles
-```
-
-##### 3. Install Oh My Zsh
-
-https://github.com/ohmyzsh/ohmyzsh#basic-installation
-
-This repo expects Oh My Zsh at `~/git/.oh-my-zsh` (see `zsh/zshrc`). Either install there or change `ZSH` in `zsh/zshrc`.
-
-##### 4. Symlink configs
-
-```shell
-./install.sh
-```
-
-Use `./install.sh --force` only if you intend to replace existing `~/.zshrc` / `~/.gitconfig` (existing files are backed up first).
-
-##### 5. Set Git identity (local)
-
-```shell
-# created from the example on first install — edit in place:
-$EDITOR ~/.gitconfig.local
-```
-
 Do not put `user.name` / `user.email` in the tracked `git/gitconfig`.
 
-##### 6. Default shell (if needed)
+## Notes
 
-```shell
-chsh -s /bin/zsh
-```
-
-## Layout notes
-
-- `DOTFILES_HOME` defaults to `$HOME/git/dotfiles`.
+- `DOTFILES_HOME` is resolved from the sourced `zshrc` path (clone can live anywhere).
 - `ZSH_CUSTOM` points at `$DOTFILES_HOME/zsh` so the `sea` theme loads from `zsh/themes/`.
-- Repo aliases live in `zsh/aliases.zsh`; optional machine-local aliases in `~/.aliases`.
-- `scripts/` is prepended to `PATH` from `zsh/env.zsh`.
+- Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
+- `scripts/` is on `PATH` via `zsh/env.zsh` (includes `git-stash-drop-at`).

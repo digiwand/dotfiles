@@ -9,6 +9,8 @@ Scaffold for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) user 
 
 `~/.claude/settings.json` and any tokens stay local (see root `.gitignore`). Do not put API keys in this folder.
 
+`CLAUDE.md` also defines commit standards for agents working in this repo (focused commits, no secrets, no unexpected amend/force-push).
+
 After cloning:
 
 ```shell
