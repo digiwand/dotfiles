@@ -42,6 +42,11 @@ Keychain is preferred because the key is encrypted at rest and the helper script
 2. Open the script in any editor and replace its contents with the following. It holds no secret, so no special editor precautions are needed:
 
    ```bash
+   vim  ~/.claude/anthropic_key.sh
+   ```
+
+   `~/.claude/anthropic_key.sh`:
+   ```bash
    #!/bin/bash
    security find-generic-password -a "$USER" -s anthropic-api-key -w
    ```
