@@ -69,3 +69,28 @@ Claude Code can get your API key from a helper script: the `apiKeyHelper` settin
 6. Start Claude in a new session so it picks up the key.
 
 7. In that session, run `/status`. It should show `apiKeyHelper` as the source of the API key.
+
+## Optional: store the key in macOS Keychain
+
+On macOS, you can keep the key in Keychain so the helper script contains no secret. This replaces steps 1–3; steps 4–7 stay the same.
+
+1. Add the key to Keychain:
+
+   ```bash
+   security add-generic-password -a "$USER" -s anthropic-api-key -w
+   ```
+
+   With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list.
+
+2. Create the script with owner-only permissions (or run `chmod 700` on it if it already exists):
+
+   ```bash
+   install -m 700 /dev/null ~/.claude/anthropic_key.sh
+   ```
+
+3. Open the script in any editor and add the following. It holds no secret, so the vim flags above aren't needed:
+
+   ```bash
+   #!/bin/bash
+   security find-generic-password -a "$USER" -s anthropic-api-key -w
+   ```

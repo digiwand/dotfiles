@@ -30,3 +30,13 @@ Claude Code runs the script set in `apiKeyHelper` and uses what it prints as the
 3. Start Claude in a new session so it picks up the key.
 
 4. In that session, run `/status`. It should show `apiKeyHelper` as the source of the API key.
+
+## If the key is in macOS Keychain
+
+If your script reads the key from Keychain (see [the optional Keychain setup](setting-up-an-anthropic-api-key.md#optional-store-the-key-in-macos-keychain)), skip steps 1–2 and update the stored key instead:
+
+```bash
+security add-generic-password -U -a "$USER" -s anthropic-api-key -w
+```
+
+`-U` replaces the existing item. With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Then continue with steps 3–4.
