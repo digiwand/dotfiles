@@ -12,14 +12,14 @@ Claude Code runs the script set in `apiKeyHelper` and uses what it prints as the
 
 ## Check where the key is stored
 
-Look at the last line of the script:
+Check which option the script uses, without printing its contents:
 
 ```bash
-tail -n 1 ~/.claude/anthropic_key.sh
+grep -q '^security ' ~/.claude/anthropic_key.sh && echo "Keychain" || echo "Key in script"
 ```
 
-- If it starts with `security find-generic-password`, the key is in macOS Keychain. Follow [Option A](#option-a-macos-keychain).
-- If it starts with `echo`, the key is in the script. Follow [Option B](#option-b-key-in-the-helper-script). Consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+- If it prints `Keychain`, follow [Option A](#option-a-macos-keychain).
+- If it prints `Key in script`, follow [Option B](#option-b-key-in-the-helper-script). If you're on macOS, consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
 
 ## Option A: macOS Keychain
 
@@ -31,13 +31,15 @@ tail -n 1 ~/.claude/anthropic_key.sh
 
    `-U` replaces the existing item. With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the new key at both prompts.
 
-2. Check that the script prints the new key:
+2. Check that the script can read the new key, without printing it:
 
    ```bash
-   ~/.claude/anthropic_key.sh
+   ~/.claude/anthropic_key.sh | cut -c1-7
    ```
 
-   If macOS asks whether to allow access to the keychain item, choose **Always Allow**.
+   It should print `sk-ant-`. If macOS asks whether to allow access to the keychain item, choose **Always Allow**.
+
+To remove the key from Keychain entirely instead, see "Remove the key" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
 
 Continue with [Verify the connection](#verify-the-connection).
 

@@ -39,25 +39,26 @@ Keychain is preferred because the key is encrypted at rest and the helper script
 
    With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the key at both prompts.
 
-2. Open the script in any editor and replace its contents with the following. It holds no secret, so no special editor precautions are needed:
+2. Write the script. Its contents hold no secret, so a shell command is safe here, and it avoids an editor saving undo, swap, or backup copies of whatever the file held before:
 
    ```bash
-   vim  ~/.claude/anthropic_key.sh
+   printf '#!/bin/bash\nsecurity find-generic-password -a "$USER" -s anthropic-api-key -w\n' > ~/.claude/anthropic_key.sh
    ```
 
-   `~/.claude/anthropic_key.sh`:
+   The single quotes keep `$USER` literal, so the script looks it up each time it runs. The script should now contain:
+
    ```bash
    #!/bin/bash
    security find-generic-password -a "$USER" -s anthropic-api-key -w
    ```
 
-3. Check that the script prints your key:
+3. Check that the script can read the key, without printing it:
 
    ```bash
-   ~/.claude/anthropic_key.sh
+   ~/.claude/anthropic_key.sh | cut -c1-7
    ```
 
-   If macOS asks whether to allow access to the keychain item, choose **Always Allow** so Claude Code isn't blocked by the prompt later.
+   It should print `sk-ant-`. If macOS asks whether to allow access to the keychain item, choose **Always Allow** so Claude Code isn't blocked by the prompt later.
 
 Continue with [Point Claude Code at the script](#point-claude-code-at-the-script).
 
@@ -123,7 +124,29 @@ These steps are the same for both options.
 
 ## Switching options later
 
-- **From the script to Keychain:** follow Option A. Its step 2 replaces the `echo` line, which removes the plain-text key from disk.
-- **From Keychain to the script:** follow Option B, then optionally delete the Keychain item with `security delete-generic-password -a "$USER" -s anthropic-api-key`.
+- **From the script to Keychain:** follow Option A. Its step 2 overwrites the `echo` line, which removes the plain-text key from the script. Backups or Time Machine snapshots may still hold the old file, so consider creating a new key in the [Anthropic Console](https://console.anthropic.com/settings/keys), storing that one in Keychain, and deleting the old key in the Console.
+- **From Keychain to the script:** follow Option B, then delete the Keychain item as described in [Remove the key](#remove-the-key).
 
 The `apiKeyHelper` setting doesn't change in either case.
+
+## Remove the key
+
+To stop Claude Code from using the key, or to clean up after switching options:
+
+1. If the key is in Keychain, delete the Keychain item:
+
+   ```bash
+   security delete-generic-password -a "$USER" -s anthropic-api-key
+   ```
+
+   It prints `password has been deleted.` followed by the item's attributes; the key itself isn't shown. If it reports that the item could not be found in the keychain, there was nothing to delete.
+
+2. If you're removing the setup entirely, also delete the script and remove the `"apiKeyHelper"` line from `~/.claude/settings.json`:
+
+   ```bash
+   rm ~/.claude/anthropic_key.sh
+   ```
+
+   Skip this step if you're switching to the key-in-script option, which still uses the script.
+
+3. If the key won't be used anywhere else, delete it in the [Anthropic Console](https://console.anthropic.com/settings/keys) so it can't be used even if a copy survives somewhere.
