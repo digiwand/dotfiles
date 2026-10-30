@@ -39,6 +39,8 @@ Keychain is preferred because the key is encrypted at rest and the helper script
 
    With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the key at both prompts.
 
+   If it reports that the item already exists in the keychain, a key was stored earlier. Run the same command with `-U` added after `add-generic-password` to replace it.
+
 2. Write the script. Its contents hold no secret, so a shell command is safe here, and it avoids an editor saving undo, swap, or backup copies of whatever the file held before:
 
    ```bash
@@ -64,7 +66,7 @@ Continue with [Point Claude Code at the script](#point-claude-code-at-the-script
 
 ## Option B: Key in the helper script
 
-The key is stored in plain text, so write it with an editor rather than with a shell command, so it never appears in your shell history or the process list.
+The key is stored in plain text. Write it with an editor rather than a shell command, so it never appears in your shell history or the process list.
 
 1. Open the script in vim without writing any extra copies of what you type:
 

@@ -23,6 +23,8 @@ grep -q '^security ' ~/.claude/anthropic_key.sh && echo "Keychain" || echo "Key 
 
 ## Option A: macOS Keychain
 
+To remove the key from Keychain instead of replacing it, see "Remove the key" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+
 1. Replace the stored key:
 
    ```bash
@@ -38,8 +40,6 @@ grep -q '^security ' ~/.claude/anthropic_key.sh && echo "Keychain" || echo "Key 
    ```
 
    It should print `sk-ant-`. If macOS asks whether to allow access to the keychain item, choose **Always Allow**.
-
-To remove the key from Keychain entirely instead, see "Remove the key" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
 
 Continue with [Verify the connection](#verify-the-connection).
 
@@ -67,3 +67,5 @@ Write the key with an editor rather than a shell command, so it never appears in
 1. Start Claude in a new session so it picks up the key.
 
 2. In that session, run `/status`. It should show `apiKeyHelper` as the source of the API key.
+
+3. Once the new key works, delete the old key in the [Anthropic Console](https://console.anthropic.com/settings/keys) so it can't be used if a copy survives somewhere.
