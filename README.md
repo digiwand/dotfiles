@@ -53,3 +53,7 @@ dotfiles/
 - `ZSH_CUSTOM` points at `$DOTFILES_HOME/zsh` so the custom `sea` theme loads from `zsh/themes/`.
 - `scripts/` is on `PATH` via `zsh/env.zsh` (includes `git-stash-drop-at`).
 - Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
+
+## Todo
+- update `claude/settings.json.example`
+- add optional 1Password CLI instructions to `claude/docs/..`
