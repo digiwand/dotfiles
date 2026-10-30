@@ -1,8 +1,8 @@
 # Updating an Anthropic API Key
 
-Claude Code runs the script set in `apiKeyHelper` and uses what it prints as the API key. How you replace the key depends on where it's stored.
+Claude Code runs the script set in [`apiKeyHelper`](https://code.claude.com/docs/en/settings-reference#apikeyhelper) and uses what it prints as the API key. How you replace the key depends on where it's stored.
 
-> For first-time setup, including creating the script and configuring `apiKeyHelper`, see [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+> For first-time setup, including creating the script and configuring `apiKeyHelper`, see [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 ## Prerequisites
 
@@ -19,11 +19,11 @@ grep -q '^security ' ~/.claude/anthropic_key.sh && echo "Keychain" || echo "Key 
 ```
 
 - If it prints `Keychain`, follow [Option A](#option-a-macos-keychain).
-- If it prints `Key in script`, follow [Option B](#option-b-key-in-the-helper-script). If you're on macOS, consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+- If it prints `Key in script`, follow [Option B](#option-b-key-in-the-helper-script). If you're on macOS, consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 ## Option A: macOS Keychain
 
-To remove the key from Keychain instead of replacing it, see "Remove the key" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+To remove the key from Keychain instead of replacing it, see "Remove the key" in [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 1. Replace the stored key:
 
@@ -31,7 +31,17 @@ To remove the key from Keychain instead of replacing it, see "Remove the key" in
    security add-generic-password -U -a "$USER" -s anthropic-api-key -w
    ```
 
-   `-U` replaces the existing item. With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the new key at both prompts.
+   With nothing after `-w`, `security` prompts for the key twice (once to confirm), so it stays out of your shell history and the process list.
+   `-U` creates the item if it doesn't exist and replaces it if it does, so you can rerun this command to rotate the key.
+
+   **Using 1Password CLI instead:** if the key is stored in 1Password, you can read it with [`op read`](https://developer.1password.com/docs/cli/reference/commands/read/) and skip the prompts:
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s anthropic-api-key \
+     -w "$(op read "op://<vault-name>/<item-name>/password")"
+   ```
+   
+   This keeps the key out of your shell history, but it's passed as a command-line argument, so it's briefly visible in the process list while the command runs. Use the prompt version above if that matters on your machine.
 
 2. Check that the script can read the new key, without printing it:
 

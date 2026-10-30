@@ -1,8 +1,8 @@
 # Setting Up an Anthropic API Key
 
-Claude Code can get your API key from a helper script: the `apiKeyHelper` setting in `~/.claude/settings.json` points to `~/.claude/anthropic_key.sh`, and Claude Code uses whatever the script prints as the key.
+Claude Code can get your API key from a helper script: the [`apiKeyHelper`](https://code.claude.com/docs/en/settings-reference#apikeyhelper) setting in `~/.claude/settings.json` points to `~/.claude/anthropic_key.sh`, and Claude Code uses whatever the script prints as the key.
 
-> If the setup is already done and you only need to add or replace the key, see [Updating an Anthropic API Key](updating-an-anthropic-api-key.md).
+> If the setup is already done and you only need to add or replace the key, see [Updating an Anthropic API Key](/claude/guides/updating-an-anthropic-api-key.md).
 
 ## Create the helper script
 
@@ -34,12 +34,20 @@ Keychain is preferred because the key is encrypted at rest and the helper script
 1. Add the key to Keychain:
 
    ```bash
-   security add-generic-password -a "$USER" -s anthropic-api-key -w
+   security add-generic-password -U -a "$USER" -s anthropic-api-key -w
    ```
 
-   With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the key at both prompts.
+   With nothing after `-w`, `security` prompts for the key twice (once to confirm), so it stays out of your shell history and the process list. 
+   `-U` creates the item if it doesn't exist and replaces it if it does, so you can rerun this command to rotate the key.
 
-   If it reports that the item already exists in the keychain, a key was stored earlier. Run the same command with `-U` added after `add-generic-password` to replace it.
+   **Using 1Password CLI instead:** if the key is stored in 1Password, you can read it with [`op read`](https://developer.1password.com/docs/cli/reference/commands/read/) and skip the prompts:
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s anthropic-api-key \
+     -w "$(op read "op://<vault-name>/<item-name>/password")"
+   ```
+
+   This keeps the key out of your shell history, but it's passed as a command-line argument, so it's briefly visible in the process list while the command runs. Use the prompt version above if that matters on your machine.
 
 2. Write the script. Its contents hold no secret, so a shell command is safe here, and it avoids an editor saving undo, swap, or backup copies of whatever the file held before:
 
