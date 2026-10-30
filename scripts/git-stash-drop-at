@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Drop stash@{INDEX} repeatedly COUNT times.
+# After each drop, later stashes shift down into INDEX — so this removes
+# COUNT stashes that successively occupy that slot (e.g. INDEX=0 clears
+# the COUNT most recent stashes).
+
+usage() {
+  cat <<'EOF'
+Usage: git-stash-drop-at [--dry-run] <index> <count>
+
+  Drop stash@{<index>} exactly <count> times.
+
+  Examples:
+    git-stash-drop-at 0 3      # drop the 3 most recent stashes
+    git-stash-drop-at 2 1      # drop only stash@{2}
+    git-stash-drop-at --dry-run 0 2
+EOF
+  exit 1
+}
+
+DRY_RUN=0
+ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run|-n) DRY_RUN=1 ;;
+    --help|-h) usage ;;
+    *) ARGS+=("$arg") ;;
+  esac
+done
+
+if [[ ${#ARGS[@]} -ne 2 ]]; then
+  usage
+fi
+
+INDEX="${ARGS[0]}"
+COUNT="${ARGS[1]}"
+
+if ! [[ "$INDEX" =~ ^[0-9]+$ && "$COUNT" =~ ^[0-9]+$ ]]; then
+  echo "Error: index and count must be non-negative integers." >&2
+  usage
+fi
+
+if [[ "$COUNT" -eq 0 ]]; then
+  echo "Nothing to do (count=0)."
+  exit 0
+fi
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Error: not inside a git repository." >&2
+  exit 1
+fi
+
+stash_count="$(git stash list | wc -l | tr -d ' ')"
+if [[ "$stash_count" -eq 0 ]]; then
+  echo "Error: stash is empty." >&2
+  exit 1
+fi
+
+# Need INDEX to remain valid for COUNT successive drops.
+required=$((INDEX + COUNT))
+if [[ "$stash_count" -lt "$required" ]]; then
+  echo "Error: stash has ${stash_count} entr(y/ies); need at least ${required} to drop stash@{${INDEX}} ${COUNT} time(s)." >&2
+  git stash list >&2 || true
+  exit 1
+fi
+
+for ((i = 1; i <= COUNT; i++)); do
+  ref="stash@{${INDEX}}"
+  subject="$(git log -1 --pretty=format:'%s' "$ref" 2>/dev/null || echo "(unknown)")"
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "dry-run: would drop ${ref}  # ${subject}"
+  else
+    echo "dropping ${ref}  # ${subject}"
+    git stash drop "$ref"
+  fi
+done
