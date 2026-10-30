@@ -37,8 +37,9 @@ link_file() {
 
 is_placeholder_identity() {
   local name email
-  name="$(git config --global user.name 2>/dev/null || true)"
-  email="$(git config --global user.email 2>/dev/null || true)"
+  # --global selects one file and skips [include] unless --includes is set.
+  name="$(git config --global --includes user.name 2>/dev/null || true)"
+  email="$(git config --global --includes user.email 2>/dev/null || true)"
   [[ -z "$name" || -z "$email" \
     || "$name" == "YOUR_GITHUB_USERNAME" \
     || "$email" == *"YOUR_ID"* \
@@ -84,9 +85,9 @@ fi
 echo
 if is_placeholder_identity; then
   echo "WARNING: Git identity is missing or still a placeholder."
-  echo "  Edit ~/.gitconfig.local, then verify with: git config --global --get-regexp '^user\\.'"
+  echo "  Edit ~/.gitconfig.local, then verify with: git config --global --includes --get-regexp '^user\\.'"
 else
-  echo "Git identity: $(git config --global user.name) <$(git config --global user.email)>"
+  echo "Git identity: $(git config --global --includes user.name) <$(git config --global --includes user.email)>"
 fi
 
 echo
