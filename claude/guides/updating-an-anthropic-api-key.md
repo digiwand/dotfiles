@@ -1,8 +1,8 @@
 # Updating an Anthropic API Key
 
-Claude Code runs the script set in `apiKeyHelper` and uses what it prints as the API key. How you replace the key depends on where it's stored.
+Claude Code runs the script set in [`apiKeyHelper`](https://code.claude.com/docs/en/settings-reference#apikeyhelper) and uses what it prints as the API key. How you replace the key depends on where it's stored.
 
-> For first-time setup, including creating the script and configuring `apiKeyHelper`, see [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+> For first-time setup, including creating the script and configuring `apiKeyHelper`, see [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 ## Prerequisites
 
@@ -19,11 +19,11 @@ grep -q '^security ' ~/.claude/anthropic_key.sh && echo "Keychain" || echo "Key 
 ```
 
 - If it prints `Keychain`, follow [Option A](#option-a-macos-keychain).
-- If it prints `Key in script`, follow [Option B](#option-b-key-in-the-helper-script). If you're on macOS, consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+- If it prints `Key in script`, follow [Option B](#option-b-key-in-the-helper-script). If you're on macOS, consider switching to Keychain instead, as described under "Switching options later" in [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 ## Option A: macOS Keychain
 
-To remove the key from Keychain instead of replacing it, see "Remove the key" in [Setting Up an Anthropic API Key](setting-up-an-anthropic-api-key.md).
+To remove the key from Keychain instead of replacing it, see "Remove the key" in [Setting Up an Anthropic API Key](/claude/guides/setting-up-an-anthropic-api-key.md).
 
 1. Replace the stored key:
 

@@ -1,8 +1,8 @@
 # Setting Up an Anthropic API Key
 
-Claude Code can get your API key from a helper script: the `apiKeyHelper` setting in `~/.claude/settings.json` points to `~/.claude/anthropic_key.sh`, and Claude Code uses whatever the script prints as the key.
+Claude Code can get your API key from a helper script: the [`apiKeyHelper`](https://code.claude.com/docs/en/settings-reference#apikeyhelper) setting in `~/.claude/settings.json` points to `~/.claude/anthropic_key.sh`, and Claude Code uses whatever the script prints as the key.
 
-> If the setup is already done and you only need to add or replace the key, see [Updating an Anthropic API Key](updating-an-anthropic-api-key.md).
+> If the setup is already done and you only need to add or replace the key, see [Updating an Anthropic API Key](/claude/guides/updating-an-anthropic-api-key.md).
 
 ## Create the helper script
 
