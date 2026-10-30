@@ -4,6 +4,20 @@ Claude Code can get your API key from a helper script: the `apiKeyHelper` settin
 
 > If the setup is already done and you only need to add or replace the key, see [Updating an Anthropic API Key](updating-an-anthropic-api-key.md).
 
+## Create the helper script
+
+Both options use the same script. Create it with owner-only permissions before anything goes in, so it is never readable by anyone else:
+
+```bash
+install -m 700 /dev/null ~/.claude/anthropic_key.sh
+```
+
+If the file already exists, skip `install`, which would empty it, and restrict the existing file instead:
+
+```bash
+chmod 700 ~/.claude/anthropic_key.sh
+```
+
 ## Choose where to store the key
 
 Pick one option, follow its section, then continue with [Point Claude Code at the script](#point-claude-code-at-the-script).
@@ -25,26 +39,14 @@ Keychain is preferred because the key is encrypted at rest and the helper script
 
    With nothing after `-w`, `security` prompts for the key, so it stays out of your shell history and the process list. Paste the key at both prompts.
 
-2. Create the script with owner-only permissions:
-
-   ```bash
-   install -m 700 /dev/null ~/.claude/anthropic_key.sh
-   ```
-
-   If the file already exists, skip `install`, which would empty it, and restrict the existing file instead:
-
-   ```bash
-   chmod 700 ~/.claude/anthropic_key.sh
-   ```
-
-3. Open the script in any editor and replace its contents with the following. It holds no secret, so no special editor precautions are needed:
+2. Open the script in any editor and replace its contents with the following. It holds no secret, so no special editor precautions are needed:
 
    ```bash
    #!/bin/bash
    security find-generic-password -a "$USER" -s anthropic-api-key -w
    ```
 
-4. Check that the script prints your key:
+3. Check that the script prints your key:
 
    ```bash
    ~/.claude/anthropic_key.sh
@@ -58,19 +60,7 @@ Continue with [Point Claude Code at the script](#point-claude-code-at-the-script
 
 The key is stored in plain text, so write it with an editor rather than with a shell command, so it never appears in your shell history or the process list.
 
-1. Create the script with owner-only permissions before the key goes in, so it is never readable by anyone else:
-
-   ```bash
-   install -m 700 /dev/null ~/.claude/anthropic_key.sh
-   ```
-
-   If the file already exists, skip `install`, which would empty it, and restrict the existing file instead:
-
-   ```bash
-   chmod 700 ~/.claude/anthropic_key.sh
-   ```
-
-2. Open the script in vim without writing any extra copies of what you type:
+1. Open the script in vim without writing any extra copies of what you type:
 
    ```bash
    vim --clean -n ~/.claude/anthropic_key.sh
@@ -87,7 +77,7 @@ The key is stored in plain text, so write it with an editor rather than with a s
 
    `-c 'set noundofile nobackup'` turns off persistent undo and backup files for this session, in case your vimrc enables them.
 
-3. Replace the script's contents with the following, replacing `<ANTHROPIC_API_KEY>` with your key, then save and quit with `:wq`:
+2. Replace the script's contents with the following, replacing `<ANTHROPIC_API_KEY>` with your key, then save and quit with `:wq`:
 
    ```bash
    #!/bin/bash
@@ -128,7 +118,7 @@ These steps are the same for both options.
 
 ## Switching options later
 
-- **From the script to Keychain:** follow Option A. Step 3 replaces the `echo` line, which removes the plain-text key from disk.
+- **From the script to Keychain:** follow Option A. Its step 2 replaces the `echo` line, which removes the plain-text key from disk.
 - **From Keychain to the script:** follow Option B, then optionally delete the Keychain item with `security delete-generic-password -a "$USER" -s anthropic-api-key`.
 
 The `apiKeyHelper` setting doesn't change in either case.
