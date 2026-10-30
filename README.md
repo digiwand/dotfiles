@@ -31,10 +31,10 @@ SSH setup (if needed): https://docs.github.com/en/authentication/connecting-to-g
 
 ```text
 dotfiles/
-  zsh/          # zshrc, env, aliases, Oh My Zsh theme
+  claude/       # Claude Code scaffolds and guides
   git/          # shared gitconfig (identity is local-only)
   scripts/      # optional PATH utilities
-  claude/       # Claude Code scaffolds
+  zsh/          # zshrc, env, aliases, Oh My Zsh theme
   install.sh    # symlinks into $HOME
   uninstall.sh  # removes those symlinks
 ```
@@ -46,8 +46,6 @@ dotfiles/
 | `zsh/*`, `git/gitconfig`, `scripts/*`, `claude/CLAUDE.md` | `~/.gitconfig.local` (name/email) |
 | `git/gitconfig.local.example` (placeholders) | `~/.aliases` (optional machine aliases) |
 | `claude/settings.json.example` | `~/.claude/settings.json` |
-
-Do not put `user.name` / `user.email` in the tracked `git/gitconfig`.
 
 ## Notes
 
