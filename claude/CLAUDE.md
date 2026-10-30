@@ -1,27 +1,28 @@
 # Claude preferences
 
-Personal defaults for Claude Code / agents. Edit freely; keep secrets out of this file.
-
 ## How to work
 
-- Prefer small, focused changes over large rewrites.
-- Match existing style in the repo you are editing.
-- Do not commit secrets, API keys, or machine-local identity.
-- Ask before force-pushing, amending shared history, or making a repo public.
+- Be direct and concise. Prefer small, focused changes; do not reformat unrelated code.
+- Symlink dotfiles. Keep identity, tokens, and machine-local settings in local-only files.
 
 ## Commits
 
-When creating git commits in this repo (or when asked to commit):
+- One logical change per commit.
+- If the repo documents a commit convention, follow it. Otherwise use the types below.
+- Subject: `<type>: <imperative summary>`, about 50–72 characters. Optional scope: `fix(install): warn on placeholder git identity`. No trailing period.
+- Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `style`, `chore`, `security`. Use `security` instead of `fix` when security is the point. Breaking change: add `!` (`feat!:`) and say what broke in the body.
+- Body: why, when the subject does not say it. No filler.
+- No attribution trailers (`Co-authored-by`, `Made-with: Cursor`) unless asked.
+- Do not amend pushed commits or rewrite old subjects unless asked.
 
-- One logical change per commit; prefer a short series of clean commits over one large dump.
-- Subject line: imperative mood, ~50–72 characters (e.g. `Trim unused shell comments`).
-- Body: explain **why** when it is not obvious from the subject; skip filler.
-- Never commit `~/.gitconfig.local`, API keys, tokens, `.env`, or editor swap files.
-- Do not amend commits that are already pushed unless explicitly asked.
-- Do not add `Co-authored-by` or similar trailers unless the user requests them.
+## Security
 
-## Preferences
+Earlier items win:
 
-- Communicate directly and concisely.
-- Prefer symlink-based dotfiles and local-only identity files.
-- When unsure about destructive git operations, stop and confirm.
+1. **Secrets.** Do not read, print, commit, or paste credentials, tokens, private keys, `~/.gitconfig.local`, `.env`, or editor swap files. If one is already in the tree or the diff, stop and say so.
+2. **Trust boundary.** Install scripts, shell startup, `PATH`, git config, hooks, and symlinks affect the whole machine. Do not add `curl | sh`, broaden permissions, skip hooks, or remove a safety check to finish a task.
+3. **Exposure.** Force-push, rewriting shared history, making a repo public, or granting access needs an explicit yes.
+4. **In-scope fixes.** A real vulnerability in files you are already changing is its own commit, ahead of features, refactors, or docs.
+5. **Unrelated hardening.** Report it and ask before editing.
+
+Shell and git helpers: validate input, fail closed, least privilege.
