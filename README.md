@@ -50,6 +50,6 @@ dotfiles/
 ## Notes
 
 - `DOTFILES_HOME` is resolved from the sourced `zshrc` path (clone can live anywhere).
-- `ZSH_CUSTOM` points at `$DOTFILES_HOME/zsh` so the `sea` theme loads from `zsh/themes/`.
-- Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
+- `ZSH_CUSTOM` points at `$DOTFILES_HOME/zsh` so the custom `sea` theme loads from `zsh/themes/`.
 - `scripts/` is on `PATH` via `zsh/env.zsh` (includes `git-stash-drop-at`).
+- Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
