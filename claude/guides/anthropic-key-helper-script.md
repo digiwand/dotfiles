@@ -22,14 +22,38 @@ When more than one is set, `ANTHROPIC_API_KEY` wins over `apiKeyHelper`, and bot
 
 Use it when you bill through an API key rather than a subscription and want the key kept out of your environment:
 
-- **The key can live in a secret store.** The script can read from Keychain or 1Password instead of holding the key in plain text.
-- **Nothing else sees the key.** An exported `ANTHROPIC_API_KEY` is inherited by every process started from your shell, and in a shell profile it's plain text in a file that's easy to sync or commit.
+- **The key can live in a secret store.** The script can read from Keychain and/or 1Password instead of holding the key in plain text.
+- **Nothing else sees the key.** Only Claude Code runs the script. See [Why not `ANTHROPIC_API_KEY`](#why-not-anthropic_api_key).
 - **One setup covers the CLI and the VS Code extension**, since both read `~/.claude/settings.json`.
 
 Use something else when:
 
 - **You have a Claude subscription:** `/login` is simpler and needs no key.
-- **It's CI or a container:** an `ANTHROPIC_API_KEY` injected by the CI secret store is the standard approach.
+- **It's CI or a container:** store the key in the CI platform's secret store and expose it to the job as `ANTHROPIC_API_KEY`. The helper script doesn't apply there; CI gets its own copy of a key. Create a separate key for CI in the [Anthropic Console](https://console.anthropic.com/settings/keys) rather than reusing your local one, so either can be revoked or rotated without breaking the other, and usage shows up separately.
+
+  For GitHub Actions, running `/install-github-app` in Claude Code sets up the workflow and the repository secret. To add the secret yourself, run `gh secret set ANTHROPIC_API_KEY`, which prompts for the value without echoing it. If you keep the CI key in Keychain under its own item, pipe it in instead, so it never appears on screen or in your shell history:
+
+  ```bash
+  security find-generic-password -a "$USER" -s anthropic-api-key-ci -w | gh secret set ANTHROPIC_API_KEY
+  ```
+
+  Then reference it in the workflow as `${{ secrets.ANTHROPIC_API_KEY }}`.
+
+### Why not `ANTHROPIC_API_KEY`
+
+Locally, the difference is how the key is delivered, not where it's stored:
+
+- **An exported variable spreads.** Every process started from your shell inherits a copy without asking for it: `npm` install scripts, build tools, dev servers, and anything they start. It also shows up in `env` output and sometimes in crash reports.
+- **A profile is the wrong place for a secret.** `export ANTHROPIC_API_KEY=...` in `~/.zshrc` keeps the key in plain text in a file that's often synced or committed. Using `export ANTHROPIC_API_KEY="$(security find-generic-password ...)"` keeps it off disk, but every process still inherits it, and every new shell reads Keychain even when you aren't using Claude.
+- **The helper script is called only by Claude Code.** Claude Code runs the script when it needs the key and keeps the output to itself, so no other process gets a copy. With [Option A](#option-a-macos-keychain), the script holds no secret either: it's a `security` command, and the key stays encrypted in Keychain.
+
+For a single run, setting the variable just for that command is fine, since it doesn't outlive the process. Pull the key from Keychain rather than typing it, so it stays out of your shell history:
+
+```bash
+ANTHROPIC_API_KEY="$(security find-generic-password -a "$USER" -s anthropic-api-key -w)" claude -p "..."
+```
+
+The helper script prevents accidental exposure, not credential theft by code running as you, such as a supply-chain attack through a compromised package. See [Choose where to store the key](#choose-where-to-store-the-key) for what it does and doesn't protect against.
 
 ## Using this guide
 
@@ -45,7 +69,7 @@ Use something else when:
 | [A: macOS Keychain](#option-a-macos-keychain) (recommended) | Encrypted in your login keychain | You're on macOS |
 | [B: Helper script](#option-b-helper-script) | Plain text in `~/.claude/anthropic_key.sh` | You're not on macOS, or Keychain isn't available (for example, over SSH with a locked keychain) |
 
-Keychain is preferred because the key is encrypted at rest and the script holds no secret, so the key can't leak through backups, file syncing, or an accidental commit. With either option, any program running as your user can still read the key, so neither protects against malicious software on your account.
+Keychain is preferred because the key is encrypted at rest and the script holds no secret, so the key can't leak through backups, file syncing, or an accidental commit. Either option keeps the key from other users on the machine, but neither stops a program running as you, such as a malicious package or extension, which can read the script or run `security` itself.
 
 ## Set up the key
 
@@ -63,7 +87,35 @@ If the file already exists, skip `install`, which would empty it, and restrict t
 chmod 700 ~/.claude/anthropic_key.sh
 ```
 
-### 2. Store the key
+### 2. Point Claude Code at the script
+
+1. Set `apiKeyHelper` in `~/.claude/settings.json`:
+
+   ```json
+   {
+     "apiKeyHelper": "~/.claude/anthropic_key.sh"
+   }
+   ```
+
+   To add it without touching your other settings, run this. It creates the file if needed and requires `jq` (included with macOS 15 and later):
+
+   ```bash
+   f=~/.claude/settings.json; tmp=$(mktemp)
+   [ -s "$f" ] || echo '{}' > "$f"
+   jq '.apiKeyHelper = "~/.claude/anthropic_key.sh"' "$f" > "$tmp" && cat "$tmp" > "$f"; rm -f "$tmp"
+   ```
+
+   If `jq` reports a parse error, the file isn't valid JSON. It's left unchanged, so fix it and run the command again.
+
+2. `ANTHROPIC_API_KEY` takes precedence over `apiKeyHelper`, so unset it if it's in your environment:
+
+   ```bash
+   unset ANTHROPIC_API_KEY
+   ```
+
+   Also remove it from your shell profile (such as `~/.zshrc` or `~/.bashrc`) if it's set there.
+
+### 3. Store the key
 
 Follow one option.
 
@@ -76,6 +128,7 @@ Follow one option.
    ```
 
    With nothing after `-w`, `security` prompts for the key twice (once to confirm), so it stays out of your shell history and the process list. `-U` creates the item if it doesn't exist and replaces it if it does.
+
 
    **With 1Password CLI:** if the key is stored in 1Password, read it with [`op read`](https://developer.1password.com/docs/cli/reference/commands/read/) and skip the prompts:
 
@@ -133,29 +186,7 @@ The key is stored in plain text. Write it with an editor rather than a shell com
    echo "<ANTHROPIC_API_KEY>"
    ```
 
-Keep this file out of any synced or version-controlled folder. In particular, don't move it into this dotfiles repo.
-
-### 3. Point Claude Code at the script
-
-1. Add `apiKeyHelper` to `~/.claude/settings.json`. This file holds only the path to the script, not the key, so you can edit it normally.
-
-   If the file doesn't exist yet, create it with this content:
-
-   ```json
-   {
-     "apiKeyHelper": "~/.claude/anthropic_key.sh"
-   }
-   ```
-
-   If it already exists (for example, `install.sh` copied it from `settings.json.example`), add the `"apiKeyHelper"` line inside the top-level braces, with a comma between it and any neighboring entries so the file stays valid JSON.
-
-2. `ANTHROPIC_API_KEY` takes precedence over `apiKeyHelper`, so unset it if it's in your environment:
-
-   ```bash
-   unset ANTHROPIC_API_KEY
-   ```
-
-   Also remove it from your shell profile (such as `~/.zshrc` or `~/.bashrc`) if it's set there.
+Keep this file out of any synced or version-controlled folder, such as a dotfiles repo.
 
 ### 4. Verify the connection
 
@@ -171,7 +202,20 @@ Keep this file out of any synced or version-controlled folder. In particular, do
    ```
 
 2. Store the new key:
-   - **Keychain:** rerun [Option A](#option-a-macos-keychain) step 1, then step 3 to check it. The script doesn't change.
+   - **Keychain:** replace the stored key. The script doesn't change.
+
+     ```bash
+     security add-generic-password -U -a "$USER" -s anthropic-api-key -w
+     ```
+
+     Or, if the key is in 1Password (see [Option A](#option-a-macos-keychain) step 1 for the tradeoff):
+
+     ```bash
+     security add-generic-password -U -a "$USER" -s anthropic-api-key \
+       -w "$(op read "op://<vault-name>/<item-name>/password")"
+     ```
+
+     Then check it with `~/.claude/anthropic_key.sh | cut -c1-7`, which should print `sk-ant-`.
    - **Key in script:** open the script as in [Option B](#option-b-helper-script) step 1 and replace the key inside the `echo` line. On macOS, consider [switching to Keychain](#switch-where-the-key-is-stored) instead.
 
 3. [Verify the connection](#4-verify-the-connection).
