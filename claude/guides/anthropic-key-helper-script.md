@@ -103,12 +103,11 @@ For GitHub Actions, do one of these:
 
    If the first line prints `set`, run `unset ANTHROPIC_API_KEY`. If the second line lists any files, remove the `ANTHROPIC_API_KEY` line from each, then open a new terminal.
 
-### 2. Create the helper script to store the key
+### 2. Create the helper script
 
 Create the script with owner-only permissions before anything goes in, so no other user can read it. If it already exists, it's left as is and only its permissions are restricted:
 
 ```bash
-mkdir -p ~/.claude
 [ -e ~/.claude/anthropic_key.sh ] || install -m 700 /dev/null ~/.claude/anthropic_key.sh
 chmod 700 ~/.claude/anthropic_key.sh
 ```
@@ -168,7 +167,7 @@ Keychain is preferred because the key is encrypted at rest and the script holds 
    ~/.claude/anthropic_key.sh | cut -c1-7
    ```
 
-   It should print `sk-ant-`. If macOS asks whether to allow access to the keychain item, choose **Always Allow** so the prompt doesn't block Claude Code later. If it prints an error saying the item could not be found, repeat step 1.
+   It should print `sk-ant-`. If macOS asks whether to allow access to the keychain item, choose **Always Allow** so the prompt doesn't block Claude Code later. If it prints an error saying the item could not be found, repeat step 1 of this option.
 
 #### Option B: Plain text in the script
 
@@ -208,10 +207,17 @@ Leave the script in `~/.claude`. Don't move or copy it into a synced or version-
 
 ### 4. Verify the connection
 
-1. Start a new Claude Code session so it picks up the key.
-2. Run `/status`. It should show `apiKeyHelper` as the source of the API key.
+Check which credential Claude Code uses, either way:
 
-If it shows `ANTHROPIC_API_KEY` instead, the variable is still set; repeat [step 1](#1-point-claude-code-at-the-script) part 2. If Claude Code reports that the `apiKeyHelper` script is failing, run the check from step 3 of your option.
+- **Without a session:** in a terminal, run the following. `authMethod` should be `api_key_helper`.
+
+  ```bash
+  claude auth status
+  ```
+
+- **In a session:** run `/status`. It should show `apiKeyHelper` as the API key source. Use a session started after setup, since a session checks for credentials when it starts.
+
+If it shows `api_key` (`ANTHROPIC_API_KEY`) instead, the variable is still set; repeat [step 1](#1-point-claude-code-at-the-script) part 2. If Claude Code reports that the `apiKeyHelper` script is failing, run the check from step 3 of your option.
 
 ## Replace the key
 
@@ -268,6 +274,6 @@ The `apiKeyHelper` setting stays the same in both directions.
    jq 'del(.apiKeyHelper)' "$f" > "$tmp" && cat "$tmp" > "$f"; rm -f "$tmp"
    ```
 
-   Without `jq`, delete the `"apiKeyHelper"` line by hand, along with any comma that leaves the file invalid JSON.
+   Without `jq`, delete the `"apiKeyHelper"` line by hand, and fix any comma left behind so the file stays valid JSON.
 
 4. If the key isn't used anywhere else, delete it in the [Anthropic Console](https://console.anthropic.com/settings/keys) so a leftover copy can't be used.
