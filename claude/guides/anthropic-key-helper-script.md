@@ -126,15 +126,15 @@ Keychain is preferred because the key is encrypted at rest and the script holds 
 
 #### Option A: macOS Keychain
 
-1. Add the key to Keychain. Run one of these:
+1. Add the key to Keychain. Run one of these. Both keep the key out of your shell history; they differ in where else it might show up:
 
-   - **Paste the key at a prompt** (recommended):
+   - **Paste the key at a prompt:**
 
      ```bash
      security add-generic-password -U -a "$USER" -s anthropic-api-key -w
      ```
 
-     `security` asks for the key twice to confirm it. Because the key is typed at a prompt, it stays out of your shell history and the process list.
+     `security` asks for the key twice to confirm it. The key never appears in the process list. If you copy it to paste it, a clipboard manager or synced clipboard may keep a copy.
 
    - **Copy it from 1Password** with the [1Password CLI](https://developer.1password.com/docs/cli/reference/commands/read/), signed in:
 
@@ -143,7 +143,7 @@ Keychain is preferred because the key is encrypted at rest and the script holds 
        -w "$(op read "op://<vault-name>/<item-name>/password")"
      ```
 
-     Replace `op://<vault-name>/<item-name>/password` with your item's secret reference. In 1Password, open the item, select the field's menu, and choose **Copy Secret Reference**. The key stays out of your shell history, but it's passed as an argument, so it's briefly visible in the process list while the command runs.
+     Replace `op://<vault-name>/<item-name>/password` with your item's secret reference. In 1Password, open the item, select the field's menu, and choose **Copy Secret Reference**. The key never touches the clipboard, but it's passed as an argument, so it's briefly visible in the process list while the command runs.
 
    `-U` replaces the item if it already exists, so either command also works for replacing the key later.
 
