@@ -74,19 +74,17 @@ For GitHub Actions, do one of these:
 
 ## Set up the key
 
-### 1. Create the helper script
+### 1. Point Claude Code at the script
 
-Create the script with owner-only permissions before anything goes in, so no other user can read it. If it already exists, it's left as is and only its permissions are restricted:
+1. Add the `apiKeyHelper` setting to `~/.claude/settings.json`. When you're done, the file should contain this inside its top-level braces, alongside any other settings:
 
-```bash
-mkdir -p ~/.claude
-[ -e ~/.claude/anthropic_key.sh ] || install -m 700 /dev/null ~/.claude/anthropic_key.sh
-chmod 700 ~/.claude/anthropic_key.sh
-```
+   ```json
+   {
+     "apiKeyHelper": "~/.claude/anthropic_key.sh"
+   }
+   ```
 
-### 2. Point Claude Code at the script
-
-1. Add the `apiKeyHelper` setting. This command adds it to `~/.claude/settings.json`, keeps your other settings, and creates the file if needed. It requires `jq`, which is included with macOS 15 and later:
+   You can edit the file by hand, or run this command to add the setting for you. It keeps your other settings, creates the file if needed, and requires `jq`, which is included with macOS 15 and later:
 
    ```bash
    f=~/.claude/settings.json; tmp=$(mktemp)
@@ -96,14 +94,6 @@ chmod 700 ~/.claude/anthropic_key.sh
 
    If `jq` reports a parse error, the file isn't valid JSON and was left unchanged. Fix it and run the command again.
 
-   Without `jq`, edit the file by hand. It must contain this setting inside its top-level braces:
-
-   ```json
-   {
-     "apiKeyHelper": "~/.claude/anthropic_key.sh"
-   }
-   ```
-
 2. Make sure `ANTHROPIC_API_KEY` isn't set. It takes precedence over `apiKeyHelper`, so the script would be ignored. Check without printing the key:
 
    ```bash
@@ -112,6 +102,16 @@ chmod 700 ~/.claude/anthropic_key.sh
    ```
 
    If the first line prints `set`, run `unset ANTHROPIC_API_KEY`. If the second line lists any files, remove the `ANTHROPIC_API_KEY` line from each, then open a new terminal.
+
+### 2. Create the helper script to store the key
+
+Create the script with owner-only permissions before anything goes in, so no other user can read it. If it already exists, it's left as is and only its permissions are restricted:
+
+```bash
+mkdir -p ~/.claude
+[ -e ~/.claude/anthropic_key.sh ] || install -m 700 /dev/null ~/.claude/anthropic_key.sh
+chmod 700 ~/.claude/anthropic_key.sh
+```
 
 ### 3. Store the key
 
@@ -211,7 +211,7 @@ Leave the script in `~/.claude`. Don't move or copy it into a synced or version-
 1. Start a new Claude Code session so it picks up the key.
 2. Run `/status`. It should show `apiKeyHelper` as the source of the API key.
 
-If it shows `ANTHROPIC_API_KEY` instead, the variable is still set; repeat [step 2](#2-point-claude-code-at-the-script) part 2. If Claude Code reports that the `apiKeyHelper` script is failing, run the check from step 3 of your option.
+If it shows `ANTHROPIC_API_KEY` instead, the variable is still set; repeat [step 1](#1-point-claude-code-at-the-script) part 2. If Claude Code reports that the `apiKeyHelper` script is failing, run the check from step 3 of your option.
 
 ## Replace the key
 
