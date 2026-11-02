@@ -2,6 +2,14 @@
 
 This guide sets up `~/.claude/anthropic_key.sh`, a helper script that hands Claude Code your Anthropic API key. The [`apiKeyHelper`](https://code.claude.com/docs/en/settings-reference#apikeyhelper) setting in `~/.claude/settings.json` points to the script, and Claude Code uses whatever it prints as the key.
 
+## Using this guide
+
+- Deciding between auth methods: [Ways to authenticate Claude Code](#ways-to-authenticate-claude-code).
+- First time: [Set up the key](#set-up-the-key).
+- Already set up: [Replace the key](#replace-the-key).
+- Changing storage: [Switch where the key is stored](#switch-where-the-key-is-stored).
+- Done with it: [Remove the key](#remove-the-key).
+
 ## Ways to authenticate Claude Code
 
 The helper script is one of several options. See [Authentication](https://code.claude.com/docs/en/authentication) for the full list.
@@ -54,13 +62,6 @@ ANTHROPIC_API_KEY="$(security find-generic-password -a "$USER" -s anthropic-api-
 ```
 
 The helper script prevents accidental exposure, not credential theft by code running as you, such as a supply-chain attack through a compromised package. See [Store the key](#3-store-the-key) for what it does and doesn't protect against.
-
-## Using this guide
-
-- First time: [Set up the key](#set-up-the-key).
-- Already set up: [Replace the key](#replace-the-key).
-- Changing storage: [Switch where the key is stored](#switch-where-the-key-is-stored).
-- Done with it: [Remove the key](#remove-the-key).
 
 ## Set up the key
 
