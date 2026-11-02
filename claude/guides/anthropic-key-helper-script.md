@@ -117,7 +117,7 @@ chmod 700 ~/.claude/anthropic_key.sh
 
 ### 3. Store the key
 
-Follow one option.
+Follow one option from [Choose where to store the key](#choose-where-to-store-the-key): [A: macOS Keychain](#option-a-macos-keychain) or [B: Helper script](#option-b-helper-script).
 
 #### Option A: macOS Keychain
 
