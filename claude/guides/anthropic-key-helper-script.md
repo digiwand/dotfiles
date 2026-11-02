@@ -53,7 +53,7 @@ For a single run, setting the variable just for that command is fine, since it d
 ANTHROPIC_API_KEY="$(security find-generic-password -a "$USER" -s anthropic-api-key -w)" claude -p "..."
 ```
 
-The helper script prevents accidental exposure, not credential theft by code running as you, such as a supply-chain attack through a compromised package. See [Choose where to store the key](#choose-where-to-store-the-key) for what it does and doesn't protect against.
+The helper script prevents accidental exposure, not credential theft by code running as you, such as a supply-chain attack through a compromised package. See [Store the key](#3-store-the-key) for what it does and doesn't protect against.
 
 ## Using this guide
 
@@ -61,15 +61,6 @@ The helper script prevents accidental exposure, not credential theft by code run
 - Already set up: [Replace the key](#replace-the-key).
 - Changing storage: [Switch where the key is stored](#switch-where-the-key-is-stored).
 - Done with it: [Remove the key](#remove-the-key).
-
-## Choose where to store the key
-
-| Option | Where the key lives | Use when |
-| --- | --- | --- |
-| [A: macOS Keychain](#option-a-macos-keychain) (recommended) | Encrypted in your login keychain | You're on macOS |
-| [B: Helper script](#option-b-helper-script) | Plain text in `~/.claude/anthropic_key.sh` | You're not on macOS, or Keychain isn't available (for example, over SSH with a locked keychain) |
-
-Keychain is preferred because the key is encrypted at rest and the script holds no secret, so the key can't leak through backups, file syncing, or an accidental commit. Either option keeps the key from other users on the machine, but neither stops a program running as you, such as a malicious package or extension, which can read the script or run `security` itself.
 
 ## Set up the key
 
@@ -117,7 +108,14 @@ chmod 700 ~/.claude/anthropic_key.sh
 
 ### 3. Store the key
 
-Follow one option from [Choose where to store the key](#choose-where-to-store-the-key): [A: macOS Keychain](#option-a-macos-keychain) or [B: Helper script](#option-b-helper-script).
+Follow one option:
+
+| Option | Where the key lives | Use when |
+| --- | --- | --- |
+| [A: macOS Keychain](#option-a-macos-keychain) (recommended) | Encrypted in your login keychain | You're on macOS |
+| [B: Helper script](#option-b-helper-script) | Plain text in `~/.claude/anthropic_key.sh` | You're not on macOS, or Keychain isn't available (for example, over SSH with a locked keychain) |
+
+Keychain is preferred because the key is encrypted at rest and the script holds no secret, so the key can't leak through backups, file syncing, or an accidental commit. Either option keeps the key from other users on the machine, but neither stops a program running as you, such as a malicious package or extension, which can read the script or run `security` itself.
 
 #### Option A: macOS Keychain
 
