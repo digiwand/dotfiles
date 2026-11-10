@@ -8,8 +8,8 @@ Personal shell, git, scripts, and Claude Code setup.
 2. (Optional) GitHub > Settings > Keep my email addresses private
 3. Set Git identity
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
+git config --global user.name "Your GitHub username"
+git config --global user.email "1234+youremail@users.noreply.github.com>"
 ```
 
 ## Quick start
