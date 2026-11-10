@@ -6,6 +6,12 @@ Personal shell, git, scripts, and Claude Code setup.
 
 1. Set up SSH: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
 2. (Optional) GitHub > Settings > Keep my email addresses private
+3. Set Git identity
+```bash
+git config --global user.name "Your GitHub username"
+git config --global user.email "1234+youremail@users.noreply.github.com>"
+```
+
 ## Quick start
 
 ```shell
@@ -19,11 +25,7 @@ cd ~/git/dotfiles
 # 3. Symlink configs
 ./install.sh
 
-# 4. Set Git identity
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-
-# 5. Optional: use zsh as login shell
+# 4. Optional: use zsh as login shell
 chsh -s /bin/zsh
 ```
 
