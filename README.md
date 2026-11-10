@@ -2,6 +2,16 @@
 
 Personal shell, git, scripts, and Claude Code setup.
 
+## Prerequisite (if needed) - GitHub Setup
+
+1. Set up SSH: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
+2. (Optional) GitHub > Settings > Keep my email addresses private
+3. Configure email and name
+```bash
+git config --global user.email "youremail@here.com"
+git config --global user.name "your name" 
+```
+
 ## Quick start
 
 ```shell
@@ -24,8 +34,6 @@ chsh -s /bin/zsh
 
 Use `./install.sh --force` only when you intend to replace existing `~/.zshrc` / `~/.gitconfig` (files are backed up first).  
 `./uninstall.sh` removes symlinks that point into this repo and leaves local identity/settings alone.
-
-SSH setup (if needed): https://docs.github.com/en/authentication/connecting-to-github-with-ssh
 
 ## Layout
 
