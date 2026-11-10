@@ -1,8 +1,0 @@
-# Copy to ~/.gitconfig.local and fill in your identity.
-# This file is an example only — do not commit real values.
-#
-#   cp git/gitconfig.local.example ~/.gitconfig.local
-#
-[user]
-	name = YOUR_GITHUB_USERNAME
-	email = YOUR_ID+USERNAME@users.noreply.github.com
