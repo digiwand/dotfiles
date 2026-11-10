@@ -6,12 +6,6 @@ Personal shell, git, scripts, and Claude Code setup.
 
 1. Set up SSH: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
 2. (Optional) GitHub > Settings > Keep my email addresses private
-3. Configure email and name
-```bash
-git config --global user.email "youremail@here.com"
-git config --global user.name "your name" 
-```
-
 ## Quick start
 
 ```shell
@@ -25,22 +19,22 @@ cd ~/git/dotfiles
 # 3. Symlink configs
 ./install.sh
 
-# 4. Set Git identity (local only — never commit this file)
-$EDITOR ~/.gitconfig.local
+# 4. Set Git identity
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
 
 # 5. Optional: use zsh as login shell
 chsh -s /bin/zsh
 ```
 
-Use `./install.sh --force` only when you intend to replace existing `~/.zshrc` / `~/.gitconfig` (files are backed up first).  
-`./uninstall.sh` removes symlinks that point into this repo and leaves local identity/settings alone.
+`install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` (it is backed up first).
+`./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
 ## Layout
 
 ```text
 dotfiles/
   claude/       # Claude Code scaffolds and guides
-  git/          # shared gitconfig (identity is local-only)
   scripts/      # optional PATH utilities
   zsh/          # zshrc, env, aliases, Oh My Zsh theme
   install.sh    # symlinks into $HOME
@@ -51,9 +45,8 @@ dotfiles/
 
 | Tracked in this repo | Local only (never commit) |
 |----------------------|---------------------------|
-| `zsh/*`, `git/gitconfig`, `scripts/*`, `claude/CLAUDE.md` | `~/.gitconfig.local` (name/email) |
-| `git/gitconfig.local.example` (placeholders) | `~/.aliases` (optional machine aliases) |
-| `claude/settings.json.example` | `~/.claude/settings.json` |
+| `zsh/*`, `scripts/*`, `claude/CLAUDE.md` | `~/.gitconfig` (global settings and identity) |
+| `claude/settings.json.example` | `~/.aliases` (optional machine aliases), `~/.claude/settings.json` |
 
 ## Notes
 
