@@ -45,25 +45,25 @@ Limits:
 
 ### 2. Add the pre-push hook
 
-Run this in every clone that pushes, including clones made under the automation account:
+Git never tracks anything inside `.git/`, so the hook lives in a tracked `.githooks/` folder instead.
 
-```bash
-cat > .git/hooks/pre-push << 'EOF'
-#!/bin/sh
-while read local_ref local_sha remote_ref remote_sha; do
-  if [ "$remote_ref" = "refs/heads/main" ]; then
-    echo "Direct push to main is blocked. Push a branch and open a PR."
-    exit 1
-  fi
-done
-exit 0
-EOF
-chmod +x .git/hooks/pre-push
-```
+1. Copy [`.githooks/pre-push`](../../.githooks/pre-push) into the repo at the same path, keep it executable, and merge it through a PR:
 
-`.git/hooks` isn't tracked, so each new clone needs this again.
+   ```bash
+   chmod +x .githooks/pre-push
+   ```
 
-Don't set a global `core.hooksPath` to share the hook across repos. It replaces every repo's own hooks, such as husky's, and it changes git behavior across the whole machine.
+2. In every clone that pushes, including clones made under the automation account, turn it on once:
+
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+
+Git won't turn on hooks just because you cloned, so each new clone needs step 2 again. Check whether a clone has it with `git config --get core.hooksPath`, which should print `.githooks`.
+
+With this setting, Git reads hooks only from `.githooks/` and ignores `.git/hooks/` for that repo. Move any other hooks you rely on into `.githooks/`.
+
+Keep the setting per repo. Don't set a global `core.hooksPath` to share the hook across repos. It replaces every repo's own hooks, such as husky's, and it changes git behavior across the whole machine.
 
 ### 3. Limit the automation's token
 
@@ -81,7 +81,7 @@ It isn't enforced, but it stops most mistakes before the hook or workflow has to
 
 ## Test it
 
-After the workflow is on `main`:
+After the workflow and hook are on `main`:
 
 1. Push a trivial commit straight to `main`, skipping the hook:
 
