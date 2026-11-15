@@ -37,6 +37,7 @@ chsh -s /bin/zsh
 ```text
 dotfiles/
   claude/       # Claude Code scaffolds and guides
+  git/docs/     # git and GitHub guides (protect-main.md)
   scripts/      # optional PATH utilities
   zsh/          # zshrc, env, aliases, Oh My Zsh theme
   install.sh    # symlinks into $HOME
