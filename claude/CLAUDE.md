@@ -12,7 +12,7 @@
 - Subject: `<type>: <imperative summary>`, about 50–72 characters. Optional scope: `fix(install): warn on placeholder git identity`. No trailing period.
 - Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `style`, `chore`, `security`. Use `security` instead of `fix` when security is the point. Breaking change: add `!` (`feat!:`) and say what broke in the body.
 - Body: why, when the subject does not say it. No filler.
-- Trailers: only the co-author line set by `attribution.commit` in local Claude settings. No other attribution (e.g. `Made-with: Cursor`).
+- Trailers: only the co-author line set by `attribution.commit` in local Claude settings.
 - Do not amend pushed commits or rewrite old subjects unless asked.
 
 ## Security
