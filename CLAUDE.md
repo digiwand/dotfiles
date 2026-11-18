@@ -1,0 +1,23 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+No build or tests, and CI only runs the protect-main workflow. Install/uninstall and check shell changes by hand:
+
+```bash
+./install.sh [--force]   # --force backs up and replaces existing files
+./uninstall.sh           # removes only symlinks pointing into this repo
+bash -n install.sh uninstall.sh scripts/git-stash-drop-at
+shellcheck install.sh uninstall.sh scripts/git-stash-drop-at   # if installed: brew install shellcheck
+zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
+```
+
+## Non-obvious rules
+
+- Never push to main. Work on a branch and open a pull request. The `.githooks/pre-push` hook blocks it once a clone runs `git config core.hooksPath .githooks`; the protect-main workflow reverts direct pushes (see `git/docs/protect-main.md`).
+- `claude/CLAUDE.md` is symlinked to `~/.claude/CLAUDE.md`: it is the user's global instructions for every project. Editing it changes agent behavior everywhere. This root file is repo-only.
+- Git config is not symlinked. `configure_git` in `install.sh` writes defaults and aliases into the real `~/.gitconfig` with `git config --global --replace-all`. Add git aliases there; never put identity in the repo.
+- A new symlinked file needs a `link_file` call in `install.sh` and a matching `unlink_if_ours` call in `uninstall.sh`.
+- `claude/settings.json.example` is copied once to `~/.claude/settings.json` and never linked or overwritten. Keep tokens out of it.
