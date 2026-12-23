@@ -42,6 +42,8 @@ The `ai-kit` plugin adds a secrets guard, a check that runs when a turn changed 
 ai-kit-adopt ~/git/my-repo    # copies template/, skips existing files and lists them
 ```
 
+Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so set `user.name` and `user.email` in the repo.
+
 Then set the commands in the repo's `.claude/ai-kit.json`, install and commit:
 
 ```json

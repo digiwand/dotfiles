@@ -55,6 +55,10 @@ test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(spawnSync(join(root, 'scripts/ai-kit-adopt'), [join(repo, '.claude')], { env: gitEnv }).status, 0);
 });
 
+test('points sandboxed git away from the global config it cannot read', () => {
+  assert.equal(JSON.parse(read('template/.claude/settings.json')).env.GIT_CONFIG_GLOBAL, '/dev/null');
+});
+
 test('keeps the template in step with the global rules and this repo', () => {
   const base = JSON.parse(read('claude/settings.base.json')).permissions;
   const template = JSON.parse(read('template/.claude/settings.json')).permissions;
