@@ -36,6 +36,21 @@ test('turns on hooks that refuse a bad subject and a push to main', () => {
   assert.match(push.stdout + push.stderr, /Direct push to main is blocked/);
 });
 
+test('leaves hooks it did not write turned off', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, '.githooks/post-checkout', '#!/bin/sh\n');
+  const result = spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { encoding: 'utf8', env: gitEnv });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /core\.hooksPath not set/);
+  assert.equal(git(other.repo, 'config', '--get', 'core.hooksPath').status, 1);
+});
+
+test("keeps agent worktrees out of the repo's status", () => {
+  write(repo, '.claude/worktrees/unit/file', 'x');
+  assert.doesNotMatch(git(repo, 'status', '--porcelain', '--untracked-files=all').stdout, /worktrees/);
+});
+
 test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(spawnSync(join(root, 'scripts/ai-kit-adopt'), [join(repo, '.claude')], { env: gitEnv }).status, 0);
 });

@@ -36,7 +36,18 @@ done
 
 # Absolute, so worktrees and branches without .githooks/ still run these hooks.
 hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
-if [[ -z "$hooks_path" ]]; then
+
+# Hooks already in the repo may be anyone's, so they're only turned on when every one of them is the template's.
+foreign=()
+while IFS= read -r -d '' hook; do
+  cmp -s "$hook" "$TEMPLATE/.githooks/${hook#"$repo"/.githooks/}" || foreign+=("${hook#"$repo"/}")
+done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
+
+if [[ -z "$hooks_path" && ${#foreign[@]} -gt 0 ]]; then
+  echo "WARNING: core.hooksPath not set: these hooks aren't the template's. Read them, then run"
+  echo "  git -C $repo config core.hooksPath $repo/.githooks"
+  printf '  %s\n' "${foreign[@]}"
+elif [[ -z "$hooks_path" ]]; then
   git -C "$repo" config core.hooksPath "$repo/.githooks"
   echo "SET core.hooksPath to $repo/.githooks"
 elif [[ "$hooks_path" != "$repo/.githooks" ]]; then
