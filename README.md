@@ -22,7 +22,7 @@ cd ~/git/dotfiles
 # 2. Oh My Zsh (https://github.com/ohmyzsh/ohmyzsh#basic-installation)
 #    Prefers ~/.oh-my-zsh; also detects ~/git/.oh-my-zsh
 
-# 3. Symlink configs
+# 3. Symlink configs and merge Claude rules (needs Node)
 ./install.sh
 
 # 4. Optional: use zsh as login shell
@@ -49,7 +49,7 @@ dotfiles/
 | Tracked in this repo | Local only (never commit) |
 |----------------------|---------------------------|
 | `zsh/*`, `scripts/*`, `claude/CLAUDE.md` | `~/.gitconfig` (global settings and identity) |
-| `claude/settings.json.example` | `~/.aliases` (optional machine aliases), `~/.claude/settings.json` |
+| `claude/settings.base.json` | `~/.aliases` (optional machine aliases), `~/.claude/settings.json` |
 
 ## Notes
 
@@ -59,5 +59,4 @@ dotfiles/
 - Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
 
 ## Todo
-- update `claude/settings.json.example`
 - add optional 1Password CLI instructions to `claude/docs/..`
