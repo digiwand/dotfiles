@@ -1,0 +1,6 @@
+{
+  "name": "digiwand-dotfiles",
+  "description": "digiwand's portable Claude Code workflow",
+  "owner": { "name": "digiwand" },
+  "plugins": [{ "name": "ai-kit", "source": "./plugins/ai-kit" }]
+}

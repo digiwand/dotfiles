@@ -1,0 +1,45 @@
+---
+name: pr
+description: Push the current branch and open or update its pull request, with a review and the check result.
+disable-model-invocation: true
+argument-hint: "[--base <branch>] [PR title]"
+allowed-tools: Bash(git status) Bash(git branch --show-current) Bash(gh pr view *)
+---
+
+# Pull request
+
+Pushing and creating the PR are left out of `allowed-tools` on purpose, so the user approves each one.
+
+0. **Arguments.** If `$ARGUMENTS` starts with `--base`, the base is the one word after it, for a PR stacked on an unmerged branch, and the rest is the title. Otherwise the base is `main` and all of `$ARGUMENTS` is the title. Stop unless the base is a plain branch name: only letters, digits and `._/-`, not starting with `-`. Run `git fetch origin -- <base>`, keeping the `--`, and stop if it fails.
+1. **Branch.** Run `git branch --show-current`. Stop if it's `main` or empty (detached). Stop if `git status --short` shows uncommitted changes, and ask what to do with them.
+2. **Commits.** Every subject in `git log --oneline origin/<base>..HEAD` must follow the repo's convention, otherwise Conventional Commits. Merge commits are fine. Ask before rewriting anything.
+3. **Check.** Run the `check` command in `.claude/ai-kit.json` and stop if it fails. With no such file, run the checks the repo documents, or say in the PR that there are none.
+4. **Review.** For a docs-only branch, read the diff yourself. Otherwise skip this if `## Review` in an existing PR's body (`gh pr view --json body`) already leads with a review of HEAD. Otherwise spawn the `ai-kit:reviewer` agent with `origin/<base>` as the base and, as its spec, the issue or the user's request if you have one. Run it on Opus (`model: opus`) when the branch changes the harness or more than 10 files, and never tell it to skip or downgrade a finding. When the branch changes anything under `.claude/`, `.githooks/` or `.github/`, also run the `security-review` skill and count each finding it keeps as a must-fix. If the verdict is fix needed, stop before pushing: show the must-fixes and ask how to proceed. If the user says to go ahead anyway, record that in the verdict.
+5. **Push.** `git push -u origin HEAD`. Never `--force`, never `--no-verify`, never to `main`.
+6. **Pull request.** If `gh pr view` finds one for this branch, update its body with `gh pr edit`, keeping earlier `## Review` lines. Otherwise run `gh pr create --base <base>`, titled with the title argument or, if empty, the first commit subject. Pass the body with `--body-file -` from a quoted heredoc (`<<'EOF'`), so the shell leaves its backticks alone:
+
+   ```markdown
+   ## Summary
+   <one sentence, then the smallest sketch that makes the point, if one helps>
+
+   ## Changes
+   - …
+
+   ## Why
+   - …
+
+   ## Testing
+   **Checks:** <the command and the commit it passed on>
+
+   ## Risks
+   **Door:** <two-way or one-way> · **Blast radius:** <a few words>
+
+   **To verify:**
+   - <the step to take → the expected result>
+
+   ## Review
+   <verdict and the commit it ran on>
+   ```
+
+   Put each fact in one section only, and leave out a section with nothing to say. A door is one-way when a merge can't simply be reverted.
+7. **Reply** with the PR URL, the review's verdict, and one line on what's left to verify.
