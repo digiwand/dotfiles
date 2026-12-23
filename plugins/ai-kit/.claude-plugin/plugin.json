@@ -1,5 +1,5 @@
 {
   "name": "ai-kit",
-  "description": "Secrets guard, check-on-stop, reviewer and PR workflow",
+  "description": "Secrets guard, check-on-stop, /feature agents and PR workflow",
   "author": { "name": "digiwand" }
 }
