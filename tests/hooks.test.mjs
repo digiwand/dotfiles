@@ -1,7 +1,7 @@
 // Runs the plugin's hooks as Claude Code does: a separate process with JSON on stdin, where exit 2 blocks.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -16,11 +16,11 @@ const make = (config) => {
   cleanups.push(made.remove);
   return made.repo;
 };
-const hook = (name, input, root = plugin) =>
+const hook = (name, input, root = plugin, project) =>
   spawnSync(process.execPath, [join(root, 'hooks', name)], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     encoding: 'utf8',
-    env: gitEnv,
+    env: { ...gitEnv, CLAUDE_PROJECT_DIR: project ?? '' },
   });
 
 describe('block-env', () => {
@@ -30,6 +30,15 @@ describe('block-env', () => {
   test('blocks a command that names a .env file', () => {
     for (const command of ['cat .env', 'grep KEY server/.env.local', 'git show HEAD:.env', 'cat .ENV', 'cat .env.*'])
       assert.equal(run(command), 2, command);
+  });
+
+  test('sees through quotes and backslashes', () => {
+    for (const command of ["cat .e''nv", 'cat .en\\v', 'cat ".e"nv']) assert.equal(run(command), 2, command);
+  });
+
+  test("stays on when the folder has no config but the project does", () => {
+    const input = { cwd: make(), tool_input: { command: 'cat .env' } };
+    assert.equal(hook('block-env.mjs', input, plugin, repo).status, 2);
   });
 
   test('lets .env.example and look-alike names through', () => {
@@ -93,6 +102,17 @@ describe('check-turn', () => {
     stop();
     write(repo, 'ok', '');
     assert.equal(stop({ stop_hook_active: true }).status, 0);
+  });
+
+  test("never runs the command of a repo outside the project", () => {
+    const project = make({ check: 'exit 0' });
+    const other = make({ check: 'echo ran > ../ran; exit 1' });
+    for (const hook_event_name of ['UserPromptSubmit', 'Stop']) {
+      write(other, 'a.py', hook_event_name);
+      const input = { cwd: other, session_id: 's', hook_event_name };
+      assert.equal(hook('check-turn.mjs', input, plugin, project).status, 0);
+    }
+    assert.ok(!existsSync(join(other, '..', 'ran')));
   });
 
   test('blocks on a config it cannot read', () => {

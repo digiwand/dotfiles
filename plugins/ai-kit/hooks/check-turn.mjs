@@ -21,7 +21,10 @@ const PROSE = /\.(?:md|mdx|txt|rst|adoc)$/i;
 
 const input = await readHookInput();
 const event = input.hook_event_name;
-const top = repoTop(input.cwd ?? process.cwd());
+// Only the project's own repo or its worktrees: a repo Claude merely `cd`ed into must not get its command run.
+const project = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+const here = repoTop(input.cwd ?? project);
+const top = here && commonDir(here) === commonDir(project) ? here : repoTop(project);
 if (!top) process.exit(0);
 
 const tell = (systemMessage) => {

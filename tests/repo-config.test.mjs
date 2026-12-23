@@ -28,6 +28,18 @@ test("reads the main checkout's file from a worktree that changed its own", () =
   assert.equal(readRepoConfig(unit).check, 'trusted');
 });
 
+test('finds the config of a submodule or a separate git dir', () => {
+  const { dir } = make();
+  const separate = join(dir, 'separate');
+  git(dir, 'init', '-q', `--separate-git-dir=${join(dir, 'elsewhere.git')}`, separate);
+  write(separate, '.claude/ai-kit.json', '{"check":"x"}');
+  assert.equal(readRepoConfig(separate).check, 'x');
+
+  const { repo } = make();
+  git(repo, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', make({ check: 'sub' }).repo, 'sub');
+  assert.equal(readRepoConfig(join(repo, 'sub')).check, 'sub');
+});
+
 for (const bad of ['{', '[]', '{"chek":"x"}', '{"check":""}', '{"agentCommands":"pytest"}', '{"agentCommands":[1]}']) {
   test(`refuses ${bad}`, () => assert.throws(() => readRepoConfig(make(bad).repo)));
 }
