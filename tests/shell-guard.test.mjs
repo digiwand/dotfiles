@@ -631,3 +631,32 @@ describe('check: the repo’s agentCommands', () => {
       assert.throws(() => check('ls', { root: ROOT, agentCommands: [entry] })));
   }
 });
+
+describe('check: zsh redirect spellings and symlinked write targets', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'guard-links-')));
+  after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'sub'));
+  writeFileSync(join(root, 'a.txt'), 'x');
+  symlinkSync(join(root, 'scripts'), join(root, 'sub', 'inner'));
+  symlinkSync('/etc', join(root, 'sub', 'out'));
+
+  for (const command of [
+    'echo x &>! scripts/x.mjs',
+    'echo x &>| scripts/x.mjs',
+    'echo x >&! .git',
+    'echo x >&| package.json',
+    'echo x >>&! .git',
+    'echo x &>>! scripts/x.mjs',
+    'echo x &>!~/.zshrc',
+    'echo x > !scripts/x.mjs',
+    'echo x > sub/inner/x.mjs',
+    'cp a.txt sub/inner/x.mjs',
+    'touch sub/out/x',
+    'echo x > sub/out/x',
+  ])
+    test(`blocks ${JSON.stringify(command)}`, () => assert.equal(check(command, { root }).ok, false));
+
+  for (const command of ['echo x >&! out.txt', 'echo x &>| out.txt', 'ls 2>&1', 'echo x > sub/y'])
+    test(`allows ${JSON.stringify(command)}`, () => assert.deepEqual(check(command, { root }), { ok: true }));
+});

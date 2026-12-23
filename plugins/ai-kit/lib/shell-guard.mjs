@@ -27,7 +27,8 @@ const NEVER = {
   '{': 'braces',
   '}': 'braces',
 };
-const REDIRECT = /^(?:&>>|&>|>>[|!]?|>[|!&]?|<<<|<<|<>|<&|<)/;
+// Every output operator zsh reads, longest first: a shorter match would leave a `!` or `|` to be read as the target.
+const REDIRECT = /^(?:&>>[|!]?|&>[|!]?|>>&[|!]?|>&[|!]?|>>[|!]?|>[|!]?|<<<|<<|<>|<&|<)/;
 
 /** Reads one word from `i`: quotes and backslashes resolved as the shell would. */
 function readWord(cmd, i) {
@@ -119,6 +120,7 @@ export function parse(cmd) {
       if (op === '<<' || op === '<<<') return { error: 'a heredoc' };
       i = at + op.length;
       while (cmd[i] === ' ' || cmd[i] === '\t') i += 1;
+      if ('!|&'.includes(cmd[i] ?? ' ')) return { error: 'a redirect it can’t read' };
       const target = readWord(cmd, i);
       if (target.error) return target;
       if (!target.word) return { error: 'a redirect without a target' };
@@ -587,9 +589,19 @@ function writeProblem({ word, glob }, ctx) {
   // macOS folds case with full Unicode rules (ſcripts is scripts), which toLowerCase doesn't follow, so a written path
   // must be printable ASCII.
   if (/[^ -~]/.test(word)) return `the non-ASCII path ${word} in a path that's written`;
-  const full = resolve(ctx.cur, word);
+  const written = resolve(ctx.cur, word);
+  // Both as written and where it lands: a symlink in the worktree can lead to a protected path or out of it.
+  const real = realPath(written);
+  if (ctx.root && !inside(real, ctx.root) && !TEMP_ROOTS.some((dir) => inside(real, realPath(dir))))
+    return `a write to ${word}, which lands outside the worktree`;
+  return protectedProblem(word, written, ctx) ?? protectedProblem(word, real, ctx);
+}
+
+/** Why writing `full` (spelled `word` in the command) would change something the harness runs or trusts, or null. */
+function protectedProblem(word, full, ctx) {
   // A worktree can itself sit under a temp folder (Linux's tmpdir() is /tmp), and its protected paths still count.
-  if (!(ctx.root && inside(full, ctx.root)) && TEMP_ROOTS.some((dir) => inside(full, dir))) return null;
+  if (!(ctx.root && inside(full, ctx.root)) && TEMP_ROOTS.some((dir) => inside(full, realPath(dir)) || inside(full, dir)))
+    return null;
   // Relative to the worktree, which itself sits under .claude/worktrees. Lowercase, because macOS's filesystem
   // treats Scripts/ and scripts/ as one folder.
   const parts = (ctx.root ? relative(ctx.root, full) : full).toLowerCase().split('/');
