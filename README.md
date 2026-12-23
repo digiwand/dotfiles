@@ -32,13 +32,49 @@ chsh -s /bin/zsh
 `install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` (it is backed up first).
 `./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
+## ai-kit: the Claude workflow for other repos
+
+The `ai-kit` plugin adds a secrets guard, a check that runs when a turn changed code, `/ai-kit:feature` and `/ai-kit:pr`. The hooks need Node, whatever the project's language.
+
+**Adopt** it in a repo:
+
+```shell
+ai-kit-adopt ~/git/my-repo    # copies template/, skips existing files and lists them
+```
+
+Then set the commands in the repo's `.claude/ai-kit.json`, install and commit:
+
+```json
+{
+  "agentCommands": ["uv sync", "pytest"],
+  "check": "pytest",
+  "setup": "uv sync"
+}
+```
+
+`agentCommands` are exact word prefixes an implementer may run besides git, npm, node and file tools, so list `setup` and `check` there too.
+
+**Install** it for that project only, never for your user: its hooks run the command a repo declares.
+
+```shell
+claude plugin marketplace add digiwand/dotfiles --scope project
+claude plugin install ai-kit@digiwand-dotfiles --scope project
+```
+
+**Update** with `claude plugin update ai-kit@digiwand-dotfiles --scope project`.
+
+Limits: the check runs outside the sandbox, so it runs whatever code Claude just wrote with your access. `git push`, `git fetch` and `gh` run outside it too.
+
 ## Layout
 
 ```text
 dotfiles/
   claude/       # Claude Code scaffolds and guides
   git/docs/     # git and GitHub guides (protect-main.md)
-  scripts/      # optional PATH utilities
+  plugins/      # the ai-kit Claude plugin
+  scripts/      # optional PATH utilities (ai-kit-adopt)
+  template/     # files a repo gets from ai-kit-adopt
+  tests/        # node --test 'tests/**/*.test.mjs'
   zsh/          # zshrc, env, aliases, Oh My Zsh theme
   install.sh    # symlinks into $HOME
   uninstall.sh  # removes those symlinks

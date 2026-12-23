@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Copies the template into a repo without overwriting.
+set -euo pipefail
+
+TEMPLATE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../template" && pwd)"
+
+if [[ $# -ne 1 || "$1" == -* ]]; then
+  echo "Usage: ai-kit-adopt <repo>" >&2
+  exit 2
+fi
+repo="$(cd "$1" && pwd -P)"
+if [[ "$(git -C "$repo" rev-parse --show-toplevel)" != "$repo" ]]; then
+  echo "ERROR $repo is not the root of a git checkout" >&2
+  exit 1
+fi
+
+skipped=()
+while IFS= read -r -d '' src; do
+  rel="${src#"$TEMPLATE"/}"
+  dest="$repo/$rel"
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    skipped+=("$rel")
+    continue
+  fi
+  mkdir -p "$(dirname "$dest")"
+  cp -p "$src" "$dest"
+  echo "ADDED $rel"
+  if git -C "$repo" check-ignore -q "$rel"; then
+    echo "WARNING: git ignores $rel, so it won't be committed"
+  fi
+done < <(find "$TEMPLATE" -type f ! -name .DS_Store -print0)
+
+for rel in "${skipped[@]+"${skipped[@]}"}"; do
+  echo "SKIPPED $rel (exists; compare with $TEMPLATE/$rel)"
+done
+
+# Absolute, so worktrees and branches without .githooks/ still run these hooks.
+hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
+if [[ -z "$hooks_path" ]]; then
+  git -C "$repo" config core.hooksPath "$repo/.githooks"
+  echo "SET core.hooksPath to $repo/.githooks"
+elif [[ "$hooks_path" != "$repo/.githooks" ]]; then
+  echo "WARNING: core.hooksPath is $hooks_path, left as is; the hooks in .githooks/ are off"
+fi
+
+cat <<'EOF2'
+
+Next:
+  1. Set "check" in .claude/ai-kit.json. Until then nothing is checked when a turn ends.
+  2. In the repo: claude plugin marketplace add digiwand/dotfiles --scope project
+                  claude plugin install ai-kit@digiwand-dotfiles --scope project
+  3. Commit the new files.
+EOF2
