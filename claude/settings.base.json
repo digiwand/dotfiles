@@ -6,13 +6,6 @@
     "sessionUrl": false
   },
   "permissions": {
-    "allow": [
-      "Bash(git status*)",
-      "Bash(git diff*)",
-      "Bash(git log*)",
-      "Bash(git branch --show-current)",
-      "Bash(git rev-parse *)"
-    ],
     "ask": [
       "Bash(npm install*)",
       "Bash(npm i *)",
