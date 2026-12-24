@@ -22,8 +22,9 @@ const input = await readHookInput();
 const command = input.tool_input?.command;
 // The project counts as well as the current folder, so a `cd` elsewhere doesn't switch the guard off.
 const folders = [input.cwd ?? process.cwd(), process.env.CLAUDE_PROJECT_DIR].filter(Boolean);
-// Also read without quotes and backslashes, which the shell removes: `.e''nv` opens .env.
-const namesEnvFile = (text) => [text, text.replace(/['"\\]/g, '')].some((form) => ENV_FILE.test(form));
+// Also read without quotes, backslashes and line continuations, which the shell removes: `.e''nv` opens .env.
+const asShellReads = (text) => text.replace(/\\\n/g, '').replace(/['"\\]/g, '');
+const namesEnvFile = (text) => [text, asShellReads(text)].some((form) => ENV_FILE.test(form));
 if (folders.some(repoConfigPath) && typeof command === 'string' && namesEnvFile(command)) {
   process.stderr.write(
     "Blocked: this command names a .env file, and secrets stay out of Claude's context. If it is needed, ask the user to run it with `! <command>`.\n",
