@@ -1,0 +1,123 @@
+// Runs the plugin's hooks as Claude Code does: a separate process with JSON on stdin, where exit 2 blocks.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { gitEnv, scratchRepo, write } from './scratch-repo.mjs';
+
+const plugin = fileURLToPath(new URL('../plugins/ai-kit', import.meta.url));
+const cleanups = [];
+after(() => cleanups.forEach((clean) => clean()));
+const make = (config) => {
+  const made = scratchRepo(config);
+  cleanups.push(made.remove);
+  return made.repo;
+};
+const hook = (name, input, root = plugin, project) =>
+  spawnSync(process.execPath, [join(root, 'hooks', name)], {
+    input: typeof input === 'string' ? input : JSON.stringify(input),
+    encoding: 'utf8',
+    env: { ...gitEnv, CLAUDE_PROJECT_DIR: project ?? '' },
+  });
+
+describe('block-env', () => {
+  const repo = make({});
+  const run = (command, cwd = repo) => hook('block-env.mjs', { cwd, tool_input: { command } }).status;
+
+  test('blocks a command that names a .env file', () => {
+    for (const command of ['cat .env', 'grep KEY server/.env.local', 'git show HEAD:.env', 'cat .ENV', 'cat .env.*'])
+      assert.equal(run(command), 2, command);
+  });
+
+  test('sees through quotes and backslashes', () => {
+    for (const command of ["cat .e''nv", 'cat .en\\v', 'cat ".e"nv']) assert.equal(run(command), 2, command);
+  });
+
+  test("stays on when the folder has no config but the project does", () => {
+    const input = { cwd: make(), tool_input: { command: 'cat .env' } };
+    assert.equal(hook('block-env.mjs', input, plugin, repo).status, 2);
+  });
+
+  test('lets .env.example and look-alike names through', () => {
+    for (const command of ['cat .env.example', 'echo process.env.CI', 'cat .envrc'])
+      assert.equal(run(command), 0, command);
+  });
+
+  test('does nothing in a repo without a config', () => {
+    assert.equal(run('cat .env', make()), 0);
+  });
+
+  test('blocks input it cannot read', () => {
+    assert.equal(hook('block-env.mjs', 'not json').status, 2);
+  });
+
+  test('blocks when its own code fails to load', () => {
+    const broken = mkdtempSync(join(tmpdir(), 'ai-kit-broken-'));
+    cleanups.push(() => rmSync(broken, { recursive: true, force: true }));
+    mkdirSync(join(broken, 'lib'));
+    cpSync(join(plugin, 'hooks'), join(broken, 'hooks'), { recursive: true });
+    for (const name of ['hook-input.mjs', 'repo-config.mjs'])
+      writeFileSync(join(broken, 'lib', name), 'export const x = ;\n');
+    assert.equal(hook('block-env.mjs', { tool_input: { command: 'ls' } }, broken).status, 2);
+  });
+});
+
+describe('check-turn', () => {
+  // The check passes only while `ok` exists, and counts its runs.
+  const check = 'echo run >> ../runs; test -f ok';
+  const turn = (repo, extra = {}) => ({
+    start: () => hook('check-turn.mjs', { cwd: repo, session_id: 's', hook_event_name: 'UserPromptSubmit' }),
+    stop: (more) =>
+      hook('check-turn.mjs', { cwd: repo, session_id: 's', hook_event_name: 'Stop', ...extra, ...more }),
+  });
+
+  test('skips a turn that changed no code', () => {
+    const repo = make({ check: 'exit 1' });
+    const { start, stop } = turn(repo);
+    start();
+    assert.equal(stop().status, 0);
+    write(repo, 'notes.md', 'x');
+    assert.equal(stop().status, 0);
+  });
+
+  test('blocks a failing check once, then lets Claude stop and tells the user', () => {
+    const repo = make({ check });
+    const { start, stop } = turn(repo);
+    start();
+    write(repo, 'a.py', 'x');
+    assert.equal(stop().status, 2);
+    const again = stop({ stop_hook_active: true });
+    assert.equal(again.status, 0);
+    assert.match(again.stdout, /still fails/);
+  });
+
+  test('passes once the code is fixed', () => {
+    const repo = make({ check });
+    const { start, stop } = turn(repo);
+    start();
+    write(repo, 'a.py', 'x');
+    stop();
+    write(repo, 'ok', '');
+    assert.equal(stop({ stop_hook_active: true }).status, 0);
+  });
+
+  test("never runs the command of a repo outside the project", () => {
+    const project = make({ check: 'exit 0' });
+    const other = make({ check: 'echo ran > ../ran; exit 1' });
+    for (const hook_event_name of ['UserPromptSubmit', 'Stop']) {
+      write(other, 'a.py', hook_event_name);
+      const input = { cwd: other, session_id: 's', hook_event_name };
+      assert.equal(hook('check-turn.mjs', input, plugin, project).status, 0);
+    }
+    assert.ok(!existsSync(join(other, '..', 'ran')));
+  });
+
+  test('blocks on a config it cannot read', () => {
+    const { start, stop } = turn(make('{'));
+    assert.equal(start().status, 0);
+    assert.equal(stop().status, 2);
+  });
+});
