@@ -1,7 +1,7 @@
 // Tests scripts/ai-kit-adopt and the template it copies.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,7 @@ test('copies the template, keeps existing files and lists them', () => {
   assert.match(first.stdout, /SKIPPED \.claude\/ai-kit\.json/);
   assert.equal(readFileSync(join(repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
   assert.equal(readFileSync(join(repo, '.claude/settings.json'), 'utf8'), read('template/.claude/settings.json'));
-  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), join(repo, '.githooks'));
+  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), join(repo, '.git/ai-kit-hooks'));
 });
 
 test('can run again', () => {
@@ -36,14 +36,34 @@ test('turns on hooks that refuse a bad subject and a push to main', () => {
   assert.match(push.stdout + push.stderr, /Direct push to main is blocked/);
 });
 
-test('leaves hooks it did not write turned off', () => {
+test('never runs hooks it did not write', () => {
   const other = scratchRepo();
   after(other.remove);
   write(other.repo, '.githooks/post-checkout', '#!/bin/sh\n');
   const result = spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { encoding: 'utf8', env: gitEnv });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /core\.hooksPath not set/);
-  assert.equal(git(other.repo, 'config', '--get', 'core.hooksPath').status, 1);
+  assert.match(result.stdout, /so they don't run:\n {2}\.githooks\/post-checkout/);
+  assert.equal(existsSync(join(other.repo, '.git/ai-kit-hooks/post-checkout')), false);
+});
+
+test('does not run a hook that a checked out branch brings', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  assert.equal(spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { env: gitEnv }).status, 0);
+  git(other.repo, 'switch', '-q', '-c', 'theirs');
+  write(other.repo, '.githooks/post-checkout', '#!/bin/sh\ntouch ran\n');
+  chmodSync(join(other.repo, '.githooks/post-checkout'), 0o755);
+  assert.equal(git(other.repo, 'add', '.githooks').status, 0);
+  assert.equal(git(other.repo, 'commit', '-q', '-m', 'chore: add hook').status, 0);
+  assert.equal(git(other.repo, 'switch', '-q', 'main').status, 0);
+  assert.equal(git(other.repo, 'switch', '-q', 'theirs').status, 0);
+  assert.equal(existsSync(join(other.repo, 'ran')), false);
+});
+
+test('moves a repo off the tracked hooks folder', () => {
+  git(repo, 'config', 'core.hooksPath', join(repo, '.githooks'));
+  assert.equal(adopt().status, 0);
+  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), join(repo, '.git/ai-kit-hooks'));
 });
 
 test("keeps agent worktrees out of the repo's status", () => {
