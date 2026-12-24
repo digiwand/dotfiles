@@ -6,10 +6,10 @@ Personal shell, git, scripts, and Claude Code setup.
 
 1. Set up SSH: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
 2. (Optional) GitHub > Settings > Keep my email addresses private
-3. Set Git identity
+3. Set Git identity. Below are my author details as an example. Use your own.
 ```bash
-git config --global user.name "Your GitHub username"
-git config --global user.email "1234+youremail@users.noreply.github.com>"
+git config --global user.name "digiwand"
+git config --global user.email "20778143+digiwand@users.noreply.github.com"
 ```
 
 ## Quick start
@@ -22,7 +22,7 @@ cd ~/git/dotfiles
 # 2. Oh My Zsh (https://github.com/ohmyzsh/ohmyzsh#basic-installation)
 #    Prefers ~/.oh-my-zsh; also detects ~/git/.oh-my-zsh
 
-# 3. Symlink configs
+# 3. Symlink configs and merge Claude rules (needs Node)
 ./install.sh
 
 # 4. Optional: use zsh as login shell
@@ -49,7 +49,7 @@ dotfiles/
 | Tracked in this repo | Local only (never commit) |
 |----------------------|---------------------------|
 | `zsh/*`, `scripts/*`, `claude/CLAUDE.md` | `~/.gitconfig` (global settings and identity) |
-| `claude/settings.json.example` | `~/.aliases` (optional machine aliases), `~/.claude/settings.json` |
+| `claude/settings.base.json` | `~/.aliases` (optional machine aliases), `~/.claude/settings.json` |
 
 ## Notes
 
@@ -59,5 +59,4 @@ dotfiles/
 - Repo aliases: `zsh/aliases.zsh`. Machine-local: `~/.aliases`.
 
 ## Todo
-- update `claude/settings.json.example`
 - add optional 1Password CLI instructions to `claude/docs/..`

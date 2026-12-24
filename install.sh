@@ -80,7 +80,7 @@ for arg in "$@"; do
     --force|-f) FORCE=1 ;;
     --help|-h)
       echo "Usage: ./install.sh [--force]"
-      echo "  Symlinks zsh/claude configs and configures Git defaults globally."
+      echo "  Symlinks zsh/claude configs, merges Claude permission rules and configures Git defaults globally."
       echo "  Set user.name and user.email with git config --global."
       exit 0
       ;;
@@ -95,13 +95,9 @@ configure_git
 mkdir -p "$HOME/.claude"
 link_file "$DOTFILES_ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" "$FORCE"
 
-# Settings stay local; only create from example if missing (not a symlink into the repo).
-if [[ ! -e "$HOME/.claude/settings.json" ]]; then
-  cp "$DOTFILES_ROOT/claude/settings.json.example" "$HOME/.claude/settings.json"
-  echo "CREATED $HOME/.claude/settings.json from example (edit locally; not tracked)"
-else
-  echo "OK  $HOME/.claude/settings.json (left in place)"
-fi
+# Settings stay local; the tracked base rules are added to them, never linked over them.
+node "$DOTFILES_ROOT/claude/merge-settings.mjs" \
+  "$DOTFILES_ROOT/claude/settings.base.json" "$HOME/.claude/settings.json"
 
 echo
 if is_placeholder_identity; then

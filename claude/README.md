@@ -5,11 +5,11 @@ Scaffold for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) user 
 | Repo file | Installs to | Tracked? |
 |-----------|-------------|----------|
 | `CLAUDE.md` | `~/.claude/CLAUDE.md` (symlink via `install.sh`) | Yes |
-| `settings.json.example` | Copied once to `~/.claude/settings.json` | Example only |
+| `settings.base.json` | Merged into `~/.claude/settings.json` by `install.sh` | Yes |
+
+`install.sh` needs Node. The merge adds missing rules and keys, never removes or overrides yours, and backs the file up before changing it.
 
 `~/.claude/settings.json` and any tokens stay local (see root `.gitignore`). Do not put API keys in this folder. To give Claude Code an API key without storing it here, see [Anthropic API Key Helper Script](guides/anthropic-key-helper-script.md).
-
-`CLAUDE.md` also defines commit standards for agents working in this repo (focused commits, conventional types, no secrets, no unexpected amend/force-push) and the order for applying security.
 
 After cloning:
 
