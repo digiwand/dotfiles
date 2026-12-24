@@ -67,7 +67,17 @@ claude plugin install ai-kit@digiwand-dotfiles --scope project
 
 **Update** with `claude plugin update ai-kit@digiwand-dotfiles --scope project`.
 
-Limits: the check runs outside the sandbox, so it runs whatever code Claude just wrote with your access. `git push`, `git fetch` and `gh` run outside it too.
+### Known risks
+
+The sandbox and guards prevent mistakes. They don't contain a hostile or prompt-injected agent.
+
+- **The check runs outside the sandbox.** The Stop hook runs `check`, so it runs whatever code Claude just wrote, with your access. Editing a test file is enough.
+- **Some commands run outside the sandbox.** `git push`, `git fetch` and `gh pr` go through permission rules only.
+- **The implementer guard is not a security boundary.** It blocks `git push`, but it allows tests, and a test can push.
+- **The `.env` hook is a backstop.** It matches command text, so a glob such as `.en?` or a script still reaches the file.
+- **`main` is only partly protected** on a private repo without branch protection. See [what the workflow misses](git/docs/protect-main.md#why-not-branch-protection).
+
+Repos adopted before `gh *` was narrowed to `gh pr *` keep the old entry, since adopting only adds settings. In each, remove `"gh *"` from `sandbox.excludedCommands` in `.claude/settings.json`, and copy over `template/.github/workflows/protect-main.yml`.
 
 ## Layout
 

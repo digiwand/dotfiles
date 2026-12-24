@@ -29,7 +29,7 @@
     "excludedCommands": [
       "git push *",
       "git fetch *",
-      "gh *"
+      "gh pr *"
     ],
     "filesystem": {
       "denyWrite": [

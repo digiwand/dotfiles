@@ -33,7 +33,8 @@ describe('block-env', () => {
   });
 
   test('sees through quotes and backslashes', () => {
-    for (const command of ["cat .e''nv", 'cat .en\\v', 'cat ".e"nv']) assert.equal(run(command), 2, command);
+    for (const command of ["cat .e''nv", 'cat .en\\v', 'cat ".e"nv', 'cat .e\\\nnv'])
+      assert.equal(run(command), 2, command);
   });
 
   test("stays on when the folder has no config but the project does", () => {

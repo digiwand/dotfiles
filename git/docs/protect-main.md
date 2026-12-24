@@ -16,7 +16,7 @@ GitHub Free doesn't enforce branch protection or rulesets on private repos. GitH
 | Layer | Where it runs | Catches | Misses |
 | --- | --- | --- | --- |
 | `pre-push` hook | Each local clone | `git push` to `main`, before anything reaches GitHub | `--no-verify`, clones where the hook isn't turned on, cloud agents, web and API edits |
-| `protect-main` workflow | GitHub Actions | Any push to `main` that didn't come from a merged PR, from any account or tool | Force pushes, and every push once Actions minutes run out. It also acts only after the push lands. |
+| `protect-main` workflow | GitHub Actions | Any push to `main` that didn't come from a merged PR, from any account or tool | Force pushes, `[skip ci]` commits, and every push once Actions minutes run out. It can't revert changes to workflow files. It also acts only after the push lands. |
 
 The hook stops mistakes early. The workflow is the backstop: it reverts `main` and fails the run, so GitHub emails you.
 
@@ -46,7 +46,7 @@ Merge the PR. The workflow only runs once it's on `main`.
 
 On every push to `main`, the workflow:
 
-1. Looks for a merged PR containing the pushed commit, retrying for about 60 seconds while GitHub links them.
+1. Looks for a PR merged into `main` that contains the pushed commit, retrying for about 60 seconds while GitHub links them.
 2. If it finds none, adds a commit that restores `main` to its file tree from before the push. The reverted commits stay in history.
 3. Fails the run, so GitHub emails you.
 

@@ -120,6 +120,20 @@ test('does not write through a link planted beside the settings file', () => {
   assert.equal(readFileSync(join(other.dir, 'outside.txt'), 'utf8'), 'mine');
 });
 
+test('creates nothing through a linked folder', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  for (const [folder, link] of [['outside-claude', '.claude'], ['outside-github', '.github']]) {
+    mkdirSync(join(other.dir, folder));
+    symlinkSync(join(other.dir, folder), join(other.repo, link));
+  }
+  const result = adopt(other.repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(join(other.dir, 'outside-claude')), []);
+  assert.deepEqual(readdirSync(join(other.dir, 'outside-github')), []);
+  assert.match(result.stdout, /WARNING: \.github\/workflows\/protect-main\.yml has a symlinked folder/);
+});
+
 test('fills the check for an npm repo', () => {
   const other = scratchRepo();
   after(other.remove);
@@ -145,6 +159,14 @@ test('points sandboxed git away from the global config it cannot read', () => {
 test('blocks sandboxed writes to the hooks git runs', () => {
   const { denyWrite } = JSON.parse(read('template/.claude/settings.json')).sandbox.filesystem;
   assert.ok(denyWrite.some((path) => hooksDir.startsWith(join(path.replace(/^~/, home), '/'))));
+});
+
+test('runs only pull request commands of the GitHub CLI outside the sandbox', () => {
+  const { excludedCommands } = JSON.parse(read('template/.claude/settings.json')).sandbox;
+  assert.deepEqual(
+    excludedCommands.filter((command) => command.startsWith('gh ')),
+    ['gh pr *'],
+  );
 });
 
 test('keeps the template in step with the global rules and this repo', () => {
