@@ -34,24 +34,30 @@ for rel in "${skipped[@]+"${skipped[@]}"}"; do
   echo "SKIPPED $rel (exists; compare with $TEMPLATE/$rel)"
 done
 
-# Absolute, so worktrees and branches without .githooks/ still run these hooks.
+# The hooks git runs are copied out of the repo, where neither a checked out branch nor a sandboxed command
+# can replace them. A path inside .git/ wouldn't do: a session in a linked worktree may write there.
+hooks_dir="$HOME/.local/share/ai-kit/githooks"
 hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
 
-# Hooks already in the repo may be anyone's, so they're only turned on when every one of them is the template's.
+# Hooks already in the repo may be anyone's, so they're never copied.
 foreign=()
 while IFS= read -r -d '' hook; do
   cmp -s "$hook" "$TEMPLATE/.githooks/${hook#"$repo"/.githooks/}" || foreign+=("${hook#"$repo"/}")
 done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
 
-if [[ -z "$hooks_path" && ${#foreign[@]} -gt 0 ]]; then
-  echo "WARNING: core.hooksPath not set: these hooks aren't the template's. Read them, then run"
-  echo "  git -C $repo config core.hooksPath $repo/.githooks"
-  printf '  %s\n' "${foreign[@]}"
-elif [[ -z "$hooks_path" ]]; then
-  git -C "$repo" config core.hooksPath "$repo/.githooks"
-  echo "SET core.hooksPath to $repo/.githooks"
-elif [[ "$hooks_path" != "$repo/.githooks" ]]; then
-  echo "WARNING: core.hooksPath is $hooks_path, left as is; the hooks in .githooks/ are off"
+# $repo/.githooks is what earlier versions set. It's only replaced when that turns none of the repo's hooks off.
+if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
+  [[ "$hooks_path" == "$repo/.githooks" && ${#foreign[@]} -eq 0 ]]; then
+  mkdir -p "$hooks_dir"
+  cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
+  git -C "$repo" config core.hooksPath "$hooks_dir"
+  echo "SET core.hooksPath to $hooks_dir"
+  if [[ ${#foreign[@]} -gt 0 ]]; then
+    echo "WARNING: these hooks in the repo aren't the template's, so they don't run:"
+    printf '  %s\n' "${foreign[@]}"
+  fi
+else
+  echo "WARNING: core.hooksPath is $hooks_path, left as is; ai-kit's hooks are off"
 fi
 
 cat <<'EOF2'
@@ -64,4 +70,6 @@ Next:
                   git config user.name "Your Name"
                   git config user.email "you@example.com"
   4. Commit the new files.
+
+Run ai-kit-adopt again in each new clone, and to pick up changed hooks.
 EOF2

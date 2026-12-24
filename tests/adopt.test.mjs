@@ -1,7 +1,7 @@
 // Tests scripts/ai-kit-adopt and the template it copies.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,11 @@ const read = (path) => readFileSync(join(root, path), 'utf8');
 const { repo, dir, remove } = scratchRepo();
 after(remove);
 write(repo, '.claude/ai-kit.json', '{"check":"mine"}');
-const adopt = () => spawnSync(join(root, 'scripts/ai-kit-adopt'), [repo], { encoding: 'utf8', env: gitEnv });
+// A scratch HOME, so adopting never writes to the real one.
+const home = join(dir, 'home');
+const hooksDir = join(home, '.local/share/ai-kit/githooks');
+const adopt = (target = repo) =>
+  spawnSync(join(root, 'scripts/ai-kit-adopt'), [target], { encoding: 'utf8', env: { ...gitEnv, HOME: home } });
 const first = adopt();
 
 test('copies the template, keeps existing files and lists them', () => {
@@ -20,7 +24,7 @@ test('copies the template, keeps existing files and lists them', () => {
   assert.match(first.stdout, /SKIPPED \.claude\/ai-kit\.json/);
   assert.equal(readFileSync(join(repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
   assert.equal(readFileSync(join(repo, '.claude/settings.json'), 'utf8'), read('template/.claude/settings.json'));
-  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), join(repo, '.githooks'));
+  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), hooksDir);
 });
 
 test('can run again', () => {
@@ -36,14 +40,34 @@ test('turns on hooks that refuse a bad subject and a push to main', () => {
   assert.match(push.stdout + push.stderr, /Direct push to main is blocked/);
 });
 
-test('leaves hooks it did not write turned off', () => {
+test('never runs hooks it did not write', () => {
   const other = scratchRepo();
   after(other.remove);
   write(other.repo, '.githooks/post-checkout', '#!/bin/sh\n');
-  const result = spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { encoding: 'utf8', env: gitEnv });
+  const result = adopt(other.repo);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /core\.hooksPath not set/);
-  assert.equal(git(other.repo, 'config', '--get', 'core.hooksPath').status, 1);
+  assert.match(result.stdout, /so they don't run:\n {2}\.githooks\/post-checkout/);
+  assert.equal(existsSync(join(hooksDir, 'post-checkout')), false);
+});
+
+test('does not run a hook that a checked out branch brings', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  assert.equal(adopt(other.repo).status, 0);
+  git(other.repo, 'switch', '-q', '-c', 'theirs');
+  write(other.repo, '.githooks/post-checkout', '#!/bin/sh\ntouch ran\n');
+  chmodSync(join(other.repo, '.githooks/post-checkout'), 0o755);
+  assert.equal(git(other.repo, 'add', '.githooks').status, 0);
+  assert.equal(git(other.repo, 'commit', '-q', '-m', 'chore: add hook').status, 0);
+  assert.equal(git(other.repo, 'switch', '-q', 'main').status, 0);
+  assert.equal(git(other.repo, 'switch', '-q', 'theirs').status, 0);
+  assert.equal(existsSync(join(other.repo, 'ran')), false);
+});
+
+test('moves a repo off the tracked hooks folder', () => {
+  git(repo, 'config', 'core.hooksPath', join(repo, '.githooks'));
+  assert.equal(adopt().status, 0);
+  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), hooksDir);
 });
 
 test("keeps agent worktrees out of the repo's status", () => {
@@ -52,11 +76,16 @@ test("keeps agent worktrees out of the repo's status", () => {
 });
 
 test('refuses a folder that is not a checkout root', () => {
-  assert.notEqual(spawnSync(join(root, 'scripts/ai-kit-adopt'), [join(repo, '.claude')], { env: gitEnv }).status, 0);
+  assert.notEqual(adopt(join(repo, '.claude')).status, 0);
 });
 
 test('points sandboxed git away from the global config it cannot read', () => {
   assert.equal(JSON.parse(read('template/.claude/settings.json')).env.GIT_CONFIG_GLOBAL, '/dev/null');
+});
+
+test('blocks sandboxed writes to the hooks git runs', () => {
+  const { denyWrite } = JSON.parse(read('template/.claude/settings.json')).sandbox.filesystem;
+  assert.ok(denyWrite.some((path) => hooksDir.startsWith(join(path.replace(/^~/, home), '/'))));
 });
 
 test('keeps the template in step with the global rules and this repo', () => {
