@@ -15,10 +15,24 @@ if [[ "$(git -C "$repo" rev-parse --show-toplevel)" != "$repo" ]]; then
   exit 1
 fi
 
+# A linked folder could point outside the repo, so nothing is created through one.
+has_linked_parent() {
+  local parent="$1"
+  while [[ "$parent" == */* ]]; do
+    parent="${parent%/*}"
+    [[ -L "$repo/$parent" ]] && return 0
+  done
+  return 1
+}
+
 skipped=()
 while IFS= read -r -d '' src; do
   rel="${src#"$TEMPLATE"/}"
   dest="$repo/$rel"
+  if has_linked_parent "$rel"; then
+    echo "WARNING: $rel has a symlinked folder, so it wasn't added"
+    continue
+  fi
   if [[ -e "$dest" || -L "$dest" ]]; then
     skipped+=("$rel")
     continue

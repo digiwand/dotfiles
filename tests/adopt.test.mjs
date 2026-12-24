@@ -120,6 +120,20 @@ test('does not write through a link planted beside the settings file', () => {
   assert.equal(readFileSync(join(other.dir, 'outside.txt'), 'utf8'), 'mine');
 });
 
+test('creates nothing through a linked folder', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  for (const [folder, link] of [['outside-claude', '.claude'], ['outside-github', '.github']]) {
+    mkdirSync(join(other.dir, folder));
+    symlinkSync(join(other.dir, folder), join(other.repo, link));
+  }
+  const result = adopt(other.repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(join(other.dir, 'outside-claude')), []);
+  assert.deepEqual(readdirSync(join(other.dir, 'outside-github')), []);
+  assert.match(result.stdout, /WARNING: \.github\/workflows\/protect-main\.yml has a symlinked folder/);
+});
+
 test('fills the check for an npm repo', () => {
   const other = scratchRepo();
   after(other.remove);
