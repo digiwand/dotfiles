@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { gitEnv, scratchRepo, write } from './scratch-repo.mjs';
+import { git, gitEnv, scratchRepo, write } from './scratch-repo.mjs';
 
 const plugin = fileURLToPath(new URL('../plugins/ai-kit', import.meta.url));
 const cleanups = [];
@@ -62,6 +62,42 @@ describe('block-env', () => {
     for (const name of ['hook-input.mjs', 'repo-config.mjs'])
       writeFileSync(join(broken, 'lib', name), 'export const x = ;\n');
     assert.equal(hook('block-env.mjs', { tool_input: { command: 'ls' } }, broken).status, 2);
+  });
+});
+
+describe('guard-implementer', () => {
+  const repo = make({ agentCommands: ['pytest'] });
+  const unit = join(repo, '..', 'unit');
+  git(repo, 'worktree', 'add', '-q', unit, '-b', 'unit');
+  const bash = (command, cwd, agent_type = 'ai-kit:implementer') =>
+    hook('guard-implementer.mjs', { agent_type, cwd, tool_input: { command } }).status;
+
+  test('guards an implementer in its worktree', () => {
+    assert.equal(bash('git status --short', unit), 0);
+    assert.equal(bash('pytest', unit), 0);
+    assert.equal(bash('git "push"', unit), 2);
+  });
+
+  test('ignores every other agent and the main thread', () => {
+    assert.equal(bash('git push', repo, 'ai-kit:reviewer'), 0);
+    assert.equal(bash('git push', repo, null), 0);
+    assert.equal(hook('guard-implementer.mjs', { cwd: repo, tool_input: { command: 'git push' } }).status, 0);
+  });
+
+  test('blocks an implementer in the main checkout or with no cwd', () => {
+    assert.equal(bash('git status --short', repo), 2);
+    assert.equal(bash('git status --short', undefined), 2);
+  });
+
+  test('ignores a config the worktree widened', () => {
+    write(unit, '.claude/ai-kit.json', '{"agentCommands":["make"]}');
+    assert.equal(bash('make', unit), 2);
+  });
+
+  test('blocks on input or config it cannot read', () => {
+    assert.equal(hook('guard-implementer.mjs', 'not json').status, 2);
+    write(repo, '.claude/ai-kit.json', '{');
+    assert.equal(bash('ls', unit), 2);
   });
 });
 
