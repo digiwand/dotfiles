@@ -66,7 +66,8 @@ Before writing, list the planned modules (name + responsibility line) and wait f
 - Keep diffs focused; don't reformat unrelated code.
 - For new object properties or array entries with no meaningful order, sort alphabetically. Don't re-sort existing code.
 - Ask before adding a dependency.
-- Don't create docs or summary files (README, notes) unless asked.
+- When a change makes an existing doc or summary file (README, notes) inaccurate, update it in the same change.
+- Before creating a doc or summary file I didn't ask for, propose it and wait for approval.
 - Comment why, not what. Responsibility headers are the exception.
 - Stay in scope. Report unrelated problems (refactors, hardening, pre-existing failures) instead of fixing them.
 
