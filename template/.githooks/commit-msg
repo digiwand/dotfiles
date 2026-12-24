@@ -1,0 +1,10 @@
+#!/bin/sh
+# Checks the commit subject. The rules are in commit-msg.mjs, beside this hook rather than in the tree being
+# committed, so a branch without them is still checked. Turn on once per clone with:
+#   git config core.hooksPath "$PWD/.githooks"
+script="$(dirname "$0")/commit-msg.mjs"
+if [ ! -f "$script" ]; then
+  echo "commit-msg: $script not found" >&2
+  exit 1
+fi
+exec node "$script" "$1"

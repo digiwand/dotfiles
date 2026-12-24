@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuses updates to main from a linked worktree, where agents work. The rules and their tests live in
+# ref-guard.mjs, beside this hook. Most transactions need no check: only the states that can still abort reach node.
+case "$1" in
+  preparing|prepared) ;;
+  *) exit 0 ;;
+esac
+# Find the script beside this hook, not in the tree being changed (see commit-msg).
+script="$(dirname "$0")/ref-guard.mjs"
+if [ ! -f "$script" ]; then
+  echo "reference-transaction: $script not found" >&2
+  exit 1
+fi
+exec node "$script" "$1"
