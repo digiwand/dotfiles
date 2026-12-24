@@ -1,7 +1,7 @@
 // Tests scripts/ai-kit-adopt and the template it copies.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +15,12 @@ write(repo, '.claude/ai-kit.json', '{"check":"mine"}');
 // A scratch HOME, so adopting never writes to the real one.
 const home = join(dir, 'home');
 const hooksDir = join(home, '.local/share/ai-kit/githooks');
+// A stand-in for the claude CLI, so tests never install anything.
+write(dir, 'bin/claude', '#!/bin/sh\necho "$*" >>"$HOME.claude-calls"\n');
+chmodSync(join(dir, 'bin/claude'), 0o755);
+const adoptEnv = { ...gitEnv, HOME: home, PATH: `${join(dir, 'bin')}:${process.env.PATH}` };
 const adopt = (target = repo) =>
-  spawnSync(join(root, 'scripts/ai-kit-adopt'), [target], { encoding: 'utf8', env: { ...gitEnv, HOME: home } });
+  spawnSync(join(root, 'scripts/ai-kit-adopt'), [target], { encoding: 'utf8', env: adoptEnv });
 const first = adopt();
 
 test('copies the template, keeps existing files and lists them', () => {
@@ -73,6 +77,61 @@ test('moves a repo off the tracked hooks folder', () => {
 test("keeps agent worktrees out of the repo's status", () => {
   write(repo, '.claude/worktrees/unit/file', 'x');
   assert.doesNotMatch(git(repo, 'status', '--porcelain', '--untracked-files=all').stdout, /worktrees/);
+});
+
+test('installs the plugin for the project', () => {
+  assert.match(readFileSync(`${home}.claude-calls`, 'utf8'), /^plugin install ai-kit@digiwand-dotfiles --scope project$/m);
+});
+
+test('merges into existing settings and keeps the backup out of the tree', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, '.claude/settings.json', '{"permissions":{"allow":["Bash(ls)"]}}');
+  assert.equal(adopt(other.repo).status, 0);
+  const settings = JSON.parse(readFileSync(join(other.repo, '.claude/settings.json'), 'utf8'));
+  assert.deepEqual(settings.permissions.allow, ['Bash(ls)']);
+  assert.equal(settings.sandbox.enabled, true);
+  assert.deepEqual(
+    readdirSync(join(other.repo, '.claude')).filter((name) => name.includes('.bak.')),
+    [],
+  );
+  assert.ok(readdirSync(join(other.repo, '.git')).some((name) => name.startsWith('settings.json.bak.')));
+});
+
+test('leaves a linked settings file to its owner', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.dir, 'outside.json', '{}');
+  mkdirSync(join(other.repo, '.claude'));
+  symlinkSync(join(other.dir, 'outside.json'), join(other.repo, '.claude/settings.json'));
+  rmSync(`${home}.claude-calls`, { force: true });
+  assert.equal(adopt(other.repo).status, 0);
+  assert.equal(readFileSync(join(other.dir, 'outside.json'), 'utf8'), '{}');
+  assert.equal(existsSync(`${home}.claude-calls`), false);
+});
+
+test('does not write through a link planted beside the settings file', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.dir, 'outside.txt', 'mine');
+  write(other.repo, '.claude/settings.json', '{}');
+  symlinkSync(join(other.dir, 'outside.txt'), join(other.repo, '.claude/settings.json.tmp'));
+  assert.equal(adopt(other.repo).status, 0);
+  assert.equal(readFileSync(join(other.dir, 'outside.txt'), 'utf8'), 'mine');
+});
+
+test('fills the check for an npm repo', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, 'package.json', '{"scripts":{"lint":"eslint ."},"devDependencies":{"typescript":"6"}}');
+  write(other.repo, 'package-lock.json', '{}');
+  write(other.repo, 'tsconfig.json', '{}');
+  assert.equal(adopt(other.repo).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8')), {
+    agentCommands: ['npx tsc --noEmit'],
+    check: 'npm run lint && npx tsc --noEmit',
+    setup: 'npm ci',
+  });
 });
 
 test('refuses a folder that is not a checkout root', () => {
