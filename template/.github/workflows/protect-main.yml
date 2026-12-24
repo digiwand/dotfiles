@@ -1,0 +1,75 @@
+# Detects pushes to main that didn't come from a merged pull request.
+# Fails the run (GitHub emails you) and, if AUTO_REVERT is "true",
+# adds a commit that restores main to how it was before the push.
+#
+# Save as: .github/workflows/protect-main.yml
+
+name: Protect main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write        # needed only for auto-revert
+  pull-requests: read
+
+env:
+  AUTO_REVERT: "true"    # set to "false" to only alert, never revert
+
+jobs:
+  check-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether the push came from a merged PR
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          # GitHub can take a few seconds to link a merge commit to its PR, so retry.
+          for i in 1 2 3 4 5 6; do
+            PR=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" \
+                  --jq '[.[] | select(.merged_at != null)][0].number // empty')
+            if [ -n "$PR" ]; then
+              echo "OK: commit $SHA was merged via PR #$PR"
+              echo "direct=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "direct=true" >> "$GITHUB_OUTPUT"
+          echo "::warning::Direct push to main by ${{ github.actor }} (no merged PR found for $SHA)"
+
+      - name: Check out repository
+        if: steps.check.outputs.direct == 'true' && env.AUTO_REVERT == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Revert the direct push
+        if: steps.check.outputs.direct == 'true' && env.AUTO_REVERT == 'true'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || \
+             ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "::error::Can't find the previous state of main (new branch or force push). Fix it manually."
+            exit 1
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout main
+          git reset --hard "$AFTER"
+          # Restore the exact file tree from before the push (handles added, changed and deleted files).
+          git read-tree -u --reset "$BEFORE"
+          git commit -m "Revert direct push to main (${BEFORE:0:7}..${AFTER:0:7})" \
+                     -m "Changes to main must go through a pull request. The reverted commits are still in history and can be re-applied from a branch."
+          git push origin main
+
+      - name: Fail the run so you get notified
+        if: steps.check.outputs.direct == 'true'
+        run: |
+          echo "::error::Direct push to main detected from ${{ github.actor }}. Use a branch and pull request."
+          exit 1
