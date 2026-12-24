@@ -1,7 +1,7 @@
 // Tests scripts/ai-kit-adopt and the template it copies.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -98,14 +98,26 @@ test('merges into existing settings and keeps the backup out of the tree', () =>
   assert.ok(readdirSync(join(other.repo, '.git')).some((name) => name.startsWith('settings.json.bak.')));
 });
 
-test('does not write through a linked settings file', () => {
+test('leaves a linked settings file to its owner', () => {
   const other = scratchRepo();
   after(other.remove);
   write(other.dir, 'outside.json', '{}');
   mkdirSync(join(other.repo, '.claude'));
   symlinkSync(join(other.dir, 'outside.json'), join(other.repo, '.claude/settings.json'));
+  rmSync(`${home}.claude-calls`, { force: true });
   assert.equal(adopt(other.repo).status, 0);
   assert.equal(readFileSync(join(other.dir, 'outside.json'), 'utf8'), '{}');
+  assert.equal(existsSync(`${home}.claude-calls`), false);
+});
+
+test('does not write through a link planted beside the settings file', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.dir, 'outside.txt', 'mine');
+  write(other.repo, '.claude/settings.json', '{}');
+  symlinkSync(join(other.dir, 'outside.txt'), join(other.repo, '.claude/settings.json.tmp'));
+  assert.equal(adopt(other.repo).status, 0);
+  assert.equal(readFileSync(join(other.dir, 'outside.txt'), 'utf8'), 'mine');
 });
 
 test('fills the check for an npm repo', () => {

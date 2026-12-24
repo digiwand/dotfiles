@@ -5,7 +5,8 @@
 //
 // Additive only: permission lists are unioned and a missing key is copied, so nothing local is removed or
 // overridden. The old file is backed up before any change. A file that isn't a JSON object is left untouched.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -45,12 +46,14 @@ function writeMerged(basePath, targetPath) {
 
   if (exists) {
     const backup = `${target}.bak.${new Date().toISOString().replace(/\D/g, '')}`;
-    copyFileSync(target, backup);
+    copyFileSync(target, backup, constants.COPYFILE_EXCL);
     console.log(`BACKED UP ${targetPath} -> ${backup}`);
   }
   mkdirSync(dirname(target), { recursive: true });
-  const staged = `${target}.tmp`;
-  writeFileSync(staged, `${JSON.stringify(merged, null, 2)}\n`, { mode: exists ? statSync(target).mode : 0o600 });
+  // A new file under a name nobody can guess, so a link planted beside the target is never written through.
+  const staged = `${target}.${randomUUID()}.tmp`;
+  const mode = exists ? statSync(target).mode : 0o600;
+  writeFileSync(staged, `${JSON.stringify(merged, null, 2)}\n`, { flag: 'wx', mode });
   renameSync(staged, target);
   console.log(`MERGED ${basePath} into ${targetPath}`);
 }

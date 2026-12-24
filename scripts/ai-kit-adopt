@@ -64,7 +64,7 @@ fi
 # A linked settings file or .claude folder could point outside the repo, so neither is written through.
 settings="$repo/.claude/settings.json"
 if [[ -L "$repo/.claude" || -L "$settings" || -L "$repo/.claude/ai-kit.json" ]]; then
-  echo "WARNING: .claude has a symlink, so its settings and check were left alone"
+  echo "WARNING: .claude has a symlink, so settings, check and plugin were left alone"
 else
   if merged="$(node "$SCRIPTS/../claude/merge-settings.mjs" "$TEMPLATE/.claude/settings.json" "$settings")"; then
     echo "$merged"
@@ -80,18 +80,18 @@ else
     echo "WARNING: settings not merged; copy from $TEMPLATE/.claude/settings.json by hand"
   fi
   node "$SCRIPTS/fill-ai-kit-check.mjs" "$repo" || echo "WARNING: .claude/ai-kit.json was left as is"
-fi
 
-install_plugin() (
-  cd "$repo"
-  # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
-  claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
-  claude plugin install ai-kit@digiwand-dotfiles --scope project </dev/null
-)
-if ! install_plugin; then
-  echo "WARNING: plugin not installed. In the repo, run:"
-  echo "  claude plugin marketplace add digiwand/dotfiles --scope project"
-  echo "  claude plugin install ai-kit@digiwand-dotfiles --scope project"
+  install_plugin() (
+    cd "$repo"
+    # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
+    claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
+    claude plugin install ai-kit@digiwand-dotfiles --scope project </dev/null
+  )
+  if ! install_plugin; then
+    echo "WARNING: plugin not installed. In the repo, run:"
+    echo "  claude plugin marketplace add digiwand/dotfiles --scope project"
+    echo "  claude plugin install ai-kit@digiwand-dotfiles --scope project"
+  fi
 fi
 
 cat <<'EOF2'
