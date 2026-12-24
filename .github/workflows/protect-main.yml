@@ -30,7 +30,7 @@ jobs:
           # GitHub can take a few seconds to link a merge commit to its PR, so retry.
           for i in 1 2 3 4 5 6; do
             PR=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" \
-                  --jq '[.[] | select(.merged_at != null)][0].number // empty')
+                  --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].number // empty')
             if [ -n "$PR" ]; then
               echo "OK: commit $SHA was merged via PR #$PR"
               echo "direct=false" >> "$GITHUB_OUTPUT"
