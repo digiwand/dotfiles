@@ -42,7 +42,7 @@ The `ai-kit` plugin adds a secrets guard, a check that runs when a turn changed 
 ai-kit-adopt ~/git/my-repo    # copies template/, skips existing files and lists them
 ```
 
-The git hooks run from a copy in `.git/ai-kit-hooks`, so checking out a branch can't replace them. Run `ai-kit-adopt` again in each new clone, and to pick up changed hooks.
+The git hooks run from a copy in `~/.local/share/ai-kit/githooks`, so checking out a branch can't replace them. Run `ai-kit-adopt` again in each new clone, and to pick up changed hooks.
 
 Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so set `user.name` and `user.email` in the repo.
 

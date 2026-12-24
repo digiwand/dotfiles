@@ -34,7 +34,7 @@
     "filesystem": {
       "denyWrite": [
         "./.githooks",
-        "./.git/ai-kit-hooks",
+        "~/.local/share/ai-kit",
         "./.claude/ai-kit.json"
       ]
     }
