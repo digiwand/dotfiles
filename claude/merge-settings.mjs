@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Merges the tracked base settings into the user's Claude settings file.
+// Merges tracked base settings into a Claude settings file.
 //
 //   node claude/merge-settings.mjs <base.json> <settings.json>
 //

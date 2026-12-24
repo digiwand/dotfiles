@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Copies the template into a repo without overwriting.
+# Sets a repo up to use ai-kit without overwriting what it has.
 set -euo pipefail
 
-TEMPLATE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../template" && pwd)"
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATE="$(cd "$SCRIPTS/../template" && pwd)"
 
 if [[ $# -ne 1 || "$1" == -* ]]; then
   echo "Usage: ai-kit-adopt <repo>" >&2
@@ -60,16 +61,47 @@ else
   echo "WARNING: core.hooksPath is $hooks_path, left as is; ai-kit's hooks are off"
 fi
 
+# A linked settings file or .claude folder could point outside the repo, so neither is written through.
+settings="$repo/.claude/settings.json"
+if [[ -L "$repo/.claude" || -L "$settings" || -L "$repo/.claude/ai-kit.json" ]]; then
+  echo "WARNING: .claude has a symlink, so its settings and check were left alone"
+else
+  if merged="$(node "$SCRIPTS/../claude/merge-settings.mjs" "$TEMPLATE/.claude/settings.json" "$settings")"; then
+    echo "$merged"
+    # The backup goes in the git directory so it can't be committed by accident.
+    backup="$(sed -n 's/^BACKED UP .* -> //p' <<<"$merged")"
+    if [[ -n "$backup" ]]; then
+      git_dir="$(git -C "$repo" rev-parse --absolute-git-dir)"
+      mv "$backup" "$git_dir/"
+      echo "MOVED the backup to $git_dir/${backup##*/}"
+      echo "Values you already had were kept; compare with $TEMPLATE/.claude/settings.json"
+    fi
+  else
+    echo "WARNING: settings not merged; copy from $TEMPLATE/.claude/settings.json by hand"
+  fi
+  node "$SCRIPTS/fill-ai-kit-check.mjs" "$repo" || echo "WARNING: .claude/ai-kit.json was left as is"
+fi
+
+install_plugin() (
+  cd "$repo"
+  # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
+  claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
+  claude plugin install ai-kit@digiwand-dotfiles --scope project </dev/null
+)
+if ! install_plugin; then
+  echo "WARNING: plugin not installed. In the repo, run:"
+  echo "  claude plugin marketplace add digiwand/dotfiles --scope project"
+  echo "  claude plugin install ai-kit@digiwand-dotfiles --scope project"
+fi
+
 cat <<'EOF2'
 
 Next:
-  1. Set "check" in .claude/ai-kit.json. Until then nothing is checked when a turn ends.
-  2. In the repo: claude plugin marketplace add digiwand/dotfiles --scope project
-                  claude plugin install ai-kit@digiwand-dotfiles --scope project
-  3. In the repo, set the identity Claude commits with (sandboxed git can't read your global config):
-                  git config user.name "Your Name"
-                  git config user.email "you@example.com"
-  4. Commit the new files.
+  1. Check "check" in .claude/ai-kit.json and run it once. If it's missing, nothing is checked when a turn ends.
+  2. In the repo, set the identity Claude commits with (sandboxed git can't read your global config):
+       git config user.name "Your Name"
+       git config user.email "you@example.com"
+  3. Review the changes and commit them.
 
 Run ai-kit-adopt again in each new clone, and to pick up changed hooks.
 EOF2

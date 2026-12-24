@@ -39,14 +39,14 @@ The `ai-kit` plugin adds a secrets guard, a check that runs when a turn changed 
 **Adopt** it in a repo:
 
 ```shell
-ai-kit-adopt ~/git/my-repo    # copies template/, skips existing files and lists them
+ai-kit-adopt ~/git/my-repo    # copies template/, merges settings, installs the plugin
 ```
 
 The git hooks run from a copy in `~/.local/share/ai-kit/githooks`, so checking out a branch can't replace them. Run `ai-kit-adopt` again in each new clone, and to pick up changed hooks.
 
 Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so set `user.name` and `user.email` in the repo.
 
-Then set the commands in the repo's `.claude/ai-kit.json`, install and commit:
+An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` if it has none. Check them, or set them yourself, then commit:
 
 ```json
 {
@@ -58,7 +58,7 @@ Then set the commands in the repo's `.claude/ai-kit.json`, install and commit:
 
 `agentCommands` are exact word prefixes an implementer may run besides git, npm, node and file tools, so list `setup` and `check` there too.
 
-**Install** it for that project only, never for your user: its hooks run the command a repo declares.
+The plugin is installed for that project only, never for your user: its hooks run the command a repo declares. If `ai-kit-adopt` couldn't install it, run this in the repo:
 
 ```shell
 claude plugin marketplace add digiwand/dotfiles --scope project
