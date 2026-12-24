@@ -161,6 +161,14 @@ test('blocks sandboxed writes to the hooks git runs', () => {
   assert.ok(denyWrite.some((path) => hooksDir.startsWith(join(path.replace(/^~/, home), '/'))));
 });
 
+test('runs only pull request commands of the GitHub CLI outside the sandbox', () => {
+  const { excludedCommands } = JSON.parse(read('template/.claude/settings.json')).sandbox;
+  assert.deepEqual(
+    excludedCommands.filter((command) => command.startsWith('gh ')),
+    ['gh pr *'],
+  );
+});
+
 test('keeps the template in step with the global rules and this repo', () => {
   const base = JSON.parse(read('claude/settings.base.json')).permissions;
   const template = JSON.parse(read('template/.claude/settings.json')).permissions;
