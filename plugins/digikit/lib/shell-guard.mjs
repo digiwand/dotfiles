@@ -132,6 +132,9 @@ export function parse(cmd) {
   return { segments };
 }
 
+/** Whether a redirect only copies a descriptor (2>&1). After any other operator a digit is a file name. */
+const copiesDescriptor = ({ op, target }) => (op === '>&' || op === '<&') && /^\d$/.test(target);
+
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 /**
  * The only first words an implementer runs. An allowlist, because any command runner the guard doesn't know
@@ -783,8 +786,9 @@ function repoCommandProblem(seg, args, ctx) {
 /** Why a segment may not run for an implementer, or null. `ctx.cur` is where the command starts. */
 function agentProblem(seg, ctx) {
   const args = words(seg);
-  for (const { op, target, glob } of seg.redirects) {
-    if (/^\d$/.test(target)) continue; // 2>&1
+  for (const redirect of seg.redirects) {
+    if (copiesDescriptor(redirect)) continue;
+    const { op, target, glob } = redirect;
     // The target as written first: resolving it would turn `~/.zshrc` into a path under the worktree, but the shell
     // expands `~` to $HOME. Then resolved, so a relative target is refused when there's no worktree to hold it.
     const problem =
@@ -967,7 +971,7 @@ const REVIEW_COMMANDS = new Set([
 
 /** Why a segment does more than read, or null. */
 function reviewerProblem(seg) {
-  const write = seg.redirects.find((r) => r.op.includes('>') && r.target !== '/dev/null' && !/^\d$/.test(r.target));
+  const write = seg.redirects.find((r) => r.op.includes('>') && r.target !== '/dev/null' && !copiesDescriptor(r));
   if (write) return `a write to ${write.target}`;
   const args = words(seg);
   if (!args.length) return null;
