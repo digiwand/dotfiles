@@ -10,6 +10,7 @@ const BASH = [
   '.githooks/pre-push',
   'install.sh',
   'scripts/digikit-adopt',
+  'scripts/each-home-link.sh',
   'scripts/git-stash-drop-at',
   'template/.githooks/commit-msg',
   'template/.githooks/pre-push',

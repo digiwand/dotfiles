@@ -4,6 +4,8 @@
 set -euo pipefail
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$DOTFILES_ROOT/scripts/each-home-link.sh"
 
 unlink_if_ours() {
   local dest="$1"
@@ -26,10 +28,10 @@ unlink_if_ours() {
 
 echo "Uninstalling symlinks for $DOTFILES_ROOT"
 
-while read -r source dest <&3 || [[ -n "$source" ]]; do
-  [[ -z "$source" || "$source" == \#* ]] && continue
-  unlink_if_ours "$HOME/$dest"
-done 3<"$DOTFILES_ROOT/home-links"
+unlink_home_file() {
+  unlink_if_ours "$HOME/$2"
+}
+each_home_link "$DOTFILES_ROOT" unlink_home_file
 # Clean up a legacy ~/.gitconfig symlink from older installer versions.
 unlink_if_ours "$HOME/.gitconfig"
 

@@ -3,6 +3,8 @@
 set -euo pipefail
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$DOTFILES_ROOT/scripts/each-home-link.sh"
 
 link_file() {
   local src="$1"
@@ -76,18 +78,8 @@ configure_git() {
   echo "CONFIGURED shared Git defaults in $gitconfig"
 }
 
-link_home_files() {
-  local force="$1"
-  local source dest extra
-  while read -r source dest extra <&3 || [[ -n "$source" ]]; do
-    [[ -z "$source" || "$source" == \#* ]] && continue
-    # An empty destination would be $HOME itself, which --force would move away.
-    if [[ -z "$dest" || -n "$extra" ]]; then
-      echo "ERROR home-links: expected two paths, got: $source $dest $extra" >&2
-      return 1
-    fi
-    link_file "$DOTFILES_ROOT/$source" "$HOME/$dest" "$force"
-  done 3<"$DOTFILES_ROOT/home-links"
+link_home_file() {
+  link_file "$DOTFILES_ROOT/$1" "$HOME/$2" "$FORCE"
 }
 
 FORCE=0
@@ -105,7 +97,7 @@ done
 
 echo "Installing from $DOTFILES_ROOT"
 
-link_home_files "$FORCE"
+each_home_link "$DOTFILES_ROOT" link_home_file
 configure_git
 
 # Settings stay local; the tracked base rules are added to them, never linked over them.

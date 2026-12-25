@@ -1,7 +1,7 @@
 // Tests install.sh and uninstall.sh against a scratch HOME.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -21,11 +21,14 @@ const makeHome = () => {
   return homes.at(-1);
 };
 /** Runs a script with `home` as HOME, so `git config --global` writes there too. */
-const run = (script, home, ...args) => {
+const spawn = (script, home, args) => {
   const env = { ...gitEnv, HOME: home };
   delete env.GIT_CONFIG_GLOBAL;
   delete env.XDG_CONFIG_HOME;
-  const result = spawnSync(join(root, script), args, { encoding: 'utf8', env });
+  return spawnSync(script, args, { encoding: 'utf8', env });
+};
+const run = (script, home, ...args) => {
+  const result = spawn(join(root, script), home, args);
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
   return result.stdout;
 };
@@ -57,6 +60,21 @@ test('backs up an existing file with --force', () => {
   assert.equal(readlinkSync(join(home, '.zshrc')), join(root, 'zsh/zshrc'));
   const [backup] = readdirSync(home).filter((name) => name.startsWith('.zshrc.bak.'));
   assert.equal(readFileSync(join(home, backup), 'utf8'), 'mine');
+});
+
+test('refuses a home-links line without a home path, before --force can move HOME', () => {
+  const copy = makeHome();
+  for (const path of ['install.sh', 'uninstall.sh', 'scripts/each-home-link.sh'])
+    cpSync(join(root, path), join(copy, path), { recursive: true });
+  write(copy, 'home-links', 'zsh/zshrc\n');
+  for (const script of ['install.sh', 'uninstall.sh']) {
+    const home = makeHome();
+    write(home, 'kept', 'mine');
+    const result = spawn(join(copy, script), home, ['--force']);
+    assert.notEqual(result.status, 0, script);
+    assert.match(result.stderr, /expected two paths/, script);
+    assert.deepEqual(readdirSync(home), ['kept'], script);
+  }
 });
 
 test('uninstalls only the links into this repo', () => {
