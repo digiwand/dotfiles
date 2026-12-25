@@ -174,6 +174,22 @@ test('says when ESLint would lint the agent worktrees', () => {
   assert.doesNotMatch(adopt(other.repo).stdout, warning);
 });
 
+test('copies the identity into the repo and never lets git make one up', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.dir, 'gitconfig', '[user]\n\tname = Sam\n\temail = sam@example.com\n');
+  const env = { ...adoptEnv, GIT_CONFIG_GLOBAL: join(other.dir, 'gitconfig') };
+  assert.equal(spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { env }).status, 0);
+  const local = (key) => git(other.repo, 'config', '--local', '--get', key).stdout.trim();
+  assert.equal(local('user.name'), 'Sam');
+  assert.equal(local('user.email'), 'sam@example.com');
+  assert.equal(local('user.useConfigOnly'), 'true');
+});
+
+test('warns when there is no identity to copy', () => {
+  assert.match(first.stdout, /WARNING: no user\.email found/);
+});
+
 test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(adopt(join(repo, '.claude')).status, 0);
 });
