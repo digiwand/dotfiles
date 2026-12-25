@@ -30,6 +30,7 @@ chsh -s /bin/zsh
 ```
 
 `install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` or `~/.claude/CLAUDE.md`: a file is backed up first, a link pointing elsewhere is removed.
+The merged Claude settings turn off Claude Code's telemetry and error reporting. That also stops its feature-flag fetching, so Remote Control and other flag-based features may be unavailable.
 `./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
 To find installed copies that fell behind this repo (links, git hooks, the plugin), run `dotfiles-doctor.mjs`. It changes nothing and prints the command that fixes each one. Fetch first, so it knows the latest plugin.
