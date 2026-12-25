@@ -46,7 +46,7 @@ The git hooks run from a copy in `~/.local/share/ai-kit/githooks`, so checking o
 
 Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so set `user.name` and `user.email` in the repo.
 
-An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` if it has none. Check them, or set them yourself, then commit:
+An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` if it has none, plus a `typecheck` script if it uses TypeScript without one. Check them, or set them yourself, then commit:
 
 ```json
 {

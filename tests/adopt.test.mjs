@@ -142,10 +142,26 @@ test('fills the check for an npm repo', () => {
   write(other.repo, 'tsconfig.json', '{}');
   assert.equal(adopt(other.repo).status, 0);
   assert.deepEqual(JSON.parse(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8')), {
-    agentCommands: ['npx tsc --noEmit'],
-    check: 'npm run lint && npx tsc --noEmit',
+    agentCommands: [],
+    check: 'npm run lint && npm run typecheck',
     setup: 'npm ci',
   });
+  assert.deepEqual(JSON.parse(readFileSync(join(other.repo, 'package.json'), 'utf8')).scripts, {
+    lint: 'eslint .',
+    typecheck: 'tsc --noEmit',
+  });
+});
+
+test('does not write through a linked package.json', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  const linked = '{"devDependencies":{"typescript":"6"}}';
+  write(other.dir, 'outside.json', linked);
+  symlinkSync(join(other.dir, 'outside.json'), join(other.repo, 'package.json'));
+  write(other.repo, 'package-lock.json', '{}');
+  write(other.repo, 'tsconfig.json', '{}');
+  assert.equal(adopt(other.repo).status, 0);
+  assert.equal(readFileSync(join(other.dir, 'outside.json'), 'utf8'), linked);
 });
 
 test('refuses a folder that is not a checkout root', () => {
