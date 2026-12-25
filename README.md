@@ -81,8 +81,6 @@ Repos adopted before `gh *` was narrowed to `gh pr *` keep the old entry, since 
 
 Running `digikit-adopt` again adds `./.github` to `sandbox.filesystem.denyWrite` in repos adopted without it. With it, a sandboxed `git switch`, `pull`, `merge` or `rebase` that changes `.github` fails, so run those in your own terminal.
 
-**Coming from `ai-kit`** (the plugin's old name): run `digikit-adopt` on the repo. It renames `.claude/ai-kit.json`, moves the hooks and installs `digikit`. Then remove the `ai-kit` entries from `.claude/settings.json`, and commit.
-
 ## Layout
 
 ```text

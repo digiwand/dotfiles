@@ -190,33 +190,6 @@ test('warns when there is no identity to copy', () => {
   assert.match(first.stdout, /WARNING: no user\.email found/);
 });
 
-test('moves a repo adopted before the rename over, keeping its commands', () => {
-  const other = scratchRepo();
-  after(other.remove);
-  write(other.repo, '.claude/ai-kit.json', '{"check":"mine"}');
-  write(other.repo, '.claude/settings.json', '{"sandbox":{"filesystem":{"denyWrite":["./.githooks"]}}}');
-  git(other.repo, 'config', 'core.hooksPath', join(home, '.local/share/ai-kit/githooks'));
-  const result = adopt(other.repo);
-  assert.equal(result.status, 0);
-  assert.equal(existsSync(join(other.repo, '.claude/ai-kit.json')), false);
-  assert.equal(readFileSync(join(other.repo, '.claude/digikit.json'), 'utf8'), '{"check":"mine"}');
-  assert.equal(git(other.repo, 'config', '--get', 'core.hooksPath').stdout.trim(), hooksDir);
-  const { denyWrite } = JSON.parse(readFileSync(join(other.repo, '.claude/settings.json'), 'utf8')).sandbox.filesystem;
-  assert.ok(denyWrite.includes('./.claude/digikit.json'));
-  assert.ok(denyWrite.includes('./.github'));
-});
-
-test('leaves two configs for the person to sort out', () => {
-  const other = scratchRepo();
-  after(other.remove);
-  write(other.repo, '.claude/ai-kit.json', '{"check":"mine"}');
-  write(other.repo, '.claude/digikit.json', '{"check":"other"}');
-  const result = adopt(other.repo);
-  assert.equal(result.status, 0);
-  assert.equal(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
-  assert.match(result.stdout, /WARNING: \.claude\/ai-kit\.json is still there/);
-});
-
 test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(adopt(join(repo, '.claude')).status, 0);
 });

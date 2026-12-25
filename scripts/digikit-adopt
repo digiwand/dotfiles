@@ -25,18 +25,6 @@ has_linked_parent() {
   return 1
 }
 
-# A repo adopted before the rename keeps its commands. This runs first, so the template's empty file doesn't take
-# their place.
-old_config="$repo/.claude/ai-kit.json"
-new_config="$repo/.claude/digikit.json"
-if [[ ! -L "$repo/.claude" && -f "$old_config" && ! -L "$old_config" && ! -e "$new_config" && ! -L "$new_config" ]]; then
-  mv "$old_config" "$new_config"
-  echo "RENAMED .claude/ai-kit.json to .claude/digikit.json"
-fi
-if [[ -e "$old_config" || -L "$old_config" ]]; then
-  echo "WARNING: .claude/ai-kit.json is still there, so the check is off. Review .claude/digikit.json, then delete it"
-fi
-
 skipped=()
 while IFS= read -r -d '' src; do
   rel="${src#"$TEMPLATE"/}"
@@ -65,8 +53,6 @@ done
 # can replace them. A path inside .git/ wouldn't do: a session in a linked worktree may write there.
 hooks_dir="$HOME/.local/share/digikit/githooks"
 hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
-# Where the hooks were before the rename: still ours, so it's replaced.
-old_hooks_dir="$HOME/.local/share/ai-kit/githooks"
 
 # Hooks already in the repo may be anyone's, so they're never copied.
 foreign=()
@@ -75,7 +61,7 @@ while IFS= read -r -d '' hook; do
 done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
 
 # $repo/.githooks is what earlier versions set. It's only replaced when that turns none of the repo's hooks off.
-if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" || "$hooks_path" == "$old_hooks_dir" ]] ||
+if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
   [[ "$hooks_path" == "$repo/.githooks" && ${#foreign[@]} -eq 0 ]]; then
   mkdir -p "$hooks_dir"
   cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
