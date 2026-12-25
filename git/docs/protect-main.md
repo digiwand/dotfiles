@@ -46,7 +46,7 @@ Merge the PR. The workflow only runs once it's on `main`.
 
 On every push to `main`, the workflow:
 
-1. Looks for a PR merged into `main` that contains the pushed commit, retrying for about 60 seconds while GitHub links them.
+1. Looks for a PR whose merge into `main` produced the pushed commit, retrying for about 60 seconds while GitHub links them.
 2. If it finds none, adds a commit that restores `main` to its file tree from before the push. The reverted commits stay in history.
 3. Fails the run, so GitHub emails you.
 

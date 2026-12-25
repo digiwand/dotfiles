@@ -102,6 +102,45 @@ describe('guard-implementer', () => {
   });
 });
 
+describe('guard-reviewer', () => {
+  const bash = (command, agent_type = 'ai-kit:reviewer') =>
+    hook('guard-reviewer.mjs', { agent_type, tool_input: { command } }).status;
+
+  test('lets a reviewer read', () => {
+    assert.equal(bash('cd /tmp && git diff main...HEAD 2>&1 | head -50'), 0);
+    assert.equal(bash('git log --oneline > /dev/null'), 0);
+    assert.equal(bash('git ls-files | sort | uniq -c'), 0);
+  });
+
+  test('blocks a reviewer from changing the checkout', () => {
+    for (const command of [
+      'git push origin HEAD:main',
+      'git commit --allow-empty -m bad',
+      'git -C /tmp init',
+      'mkdir w',
+      'echo x > file',
+      'GIT push',
+      'gi? push',
+      './git status',
+      'printf %d x',
+      "test -v 'a[x]'",
+      'node -e 1',
+      'npm test',
+      'sort -o out in',
+      'uniq in out',
+      'file -C -m x',
+      'cd "$(mktemp -d)" && git init',
+      "sh -c 'git push'",
+    ])
+      assert.equal(bash(command), 2, command);
+  });
+
+  test('ignores other agents and blocks input it cannot read', () => {
+    assert.equal(bash('git push', null), 0);
+    assert.equal(hook('guard-reviewer.mjs', 'not json').status, 2);
+  });
+});
+
 describe('check-turn', () => {
   // The check passes only while `ok` exists, and counts its runs.
   const check = 'echo run >> ../runs; test -f ok';
