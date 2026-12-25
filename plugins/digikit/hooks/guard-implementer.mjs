@@ -3,23 +3,14 @@
 //
 // PreToolUse (Bash). A plugin agent's own `hooks` are ignored, so this runs for every command and lets all but an
 // implementer's through. Implementers commit in their own worktree; the lead merges and ships.
-// Fails closed: a hook that throws exits 1, which Claude Code treats as "go ahead", so any error blocks instead.
-const fail = (error) => {
-  process.stderr.write(`Blocked: the Bash guard failed (${error?.message ?? error}).\n`);
-  process.exit(2);
-};
-process.on('uncaughtException', fail);
-process.on('unhandledRejection', fail);
-// Imported after the handlers, so a module that fails to load blocks too.
+import { block, failClosed } from './fail-closed.mjs';
+
+failClosed('the Bash guard');
+// Imported after failClosed, so a module that fails to load blocks too.
 const { inLinkedWorktree, repoTop } = await import('../lib/git-query.mjs');
 const { readHookInput } = await import('../lib/hook-input.mjs');
 const { readRepoConfig } = await import('../lib/repo-config.mjs');
 const { check } = await import('../lib/shell-guard.mjs');
-
-const block = (message) => {
-  process.stderr.write(`Blocked: ${message}\n`);
-  process.exit(2);
-};
 
 const input = await readHookInput();
 if (input.agent_type !== 'digikit:implementer') process.exit(0);

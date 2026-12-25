@@ -6,18 +6,14 @@
 //                     turns into an unasked-for fix
 //   SubagentStop      (implementer agents) checks until their code passes
 //
-// Passing trees are cached by a fingerprint of HEAD plus the uncommitted files, so none is checked twice.
+// Passing trees are cached by their fingerprint, so none is checked twice.
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { commonDir, git, mainTop, repoTop } from '../lib/git-query.mjs';
+import { fingerprintCode } from '../lib/code-fingerprint.mjs';
+import { commonDir, mainTop, repoTop } from '../lib/git-query.mjs';
 import { readHookInput } from '../lib/hook-input.mjs';
 import { tail } from '../lib/output-tail.mjs';
 import { readRepoConfig } from '../lib/repo-config.mjs';
-
-// Every changed file counts as code except prose, whatever the language.
-const PROSE = /\.(?:md|mdx|txt|rst|adoc)$/i;
+import { openTurnState } from '../lib/turn-state.mjs';
 
 const input = await readHookInput();
 const event = input.hook_event_name;
@@ -50,65 +46,21 @@ if (!config?.check) process.exit(0);
 if (event === 'SubagentStop' && top === mainTop(top))
   tell(`digikit: an implementer's hook ran in ${top}, not its worktree, so its code wasn't checked. Run the check there.`);
 
-const head = git(['rev-parse', 'HEAD'], top);
-
-/** Every changed or untracked code file, sorted. */
-function changedCode() {
-  const status = git(['status', '--porcelain=v1', '-z', '--untracked-files=all'], top);
-  if (status === null) throw new Error('git status failed');
-  const entries = status.split('\0').filter(Boolean);
-  const files = [];
-  for (let i = 0; i < entries.length; i++) {
-    const code = entries[i].slice(0, 2);
-    const path = entries[i].slice(3);
-    if (/[RC]/.test(code)) i++; // a rename's original path follows as its own entry
-    if (!PROSE.test(path)) files.push(path);
-  }
-  return files.sort();
-}
-
-/** HEAD, the check command and the content of each changed file. */
-function fingerprint() {
-  const hash = createHash('sha256').update(`${head ?? 'no-head'}\0${config.check}`);
-  for (const path of changedCode()) {
-    const full = join(top, path);
-    hash.update(`\0${path}\0`);
-    // A nested repo or submodule shows up as a folder, which has no content of its own to hash.
-    if (!existsSync(full)) hash.update('deleted');
-    else if (statSync(full).isFile()) hash.update(readFileSync(full));
-  }
-  return hash.digest('hex');
-}
-
-const stateDir = join(commonDir(top), 'digikit', 'turns');
-mkdirSync(stateDir, { recursive: true });
-const stateFile = join(stateDir, `${createHash('sha256').update(top).digest('hex').slice(0, 16)}.json`);
-let state = {};
-try {
-  state = JSON.parse(readFileSync(stateFile, 'utf8'));
-} catch (error) {
-  // A cache: a missing or half-written file only costs one extra check.
-  if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
-}
-state.passed ??= [];
-state.turns ??= {};
-const save = () => writeFileSync(stateFile, JSON.stringify(state));
+const state = openTurnState(top);
 const session = input.session_id ?? '-';
-const now = fingerprint();
+const now = fingerprintCode(top, config.check);
 
 if (event === 'UserPromptSubmit') {
-  delete state.turns[session];
-  state.turns[session] = now;
-  for (const old of Object.keys(state.turns).slice(0, -20)) delete state.turns[old];
-  save();
+  state.recordTurnStart(session, now);
   process.exit(0); // print nothing: UserPromptSubmit output would land in Claude's context
 }
 
-if (state.passed.includes(now)) process.exit(0);
-if (event === 'Stop' && (state.turns[session] === undefined || state.turns[session] === now)) process.exit(0);
+if (state.hasPassed(now)) process.exit(0);
+const start = state.turnStart(session);
+if (event === 'Stop' && (start === undefined || start === now)) process.exit(0);
 
 // Claude already went back after a failed check and changed nothing since. Let it stop, and tell the person.
-if (input.stop_hook_active && state.failed === now) tell(`The check still fails. Run \`${config.check}\` to see why.`);
+if (input.stop_hook_active && state.hasFailed(now)) tell(`The check still fails. Run \`${config.check}\` to see why.`);
 
 const result = spawnSync(config.check, {
   cwd: top,
@@ -119,13 +71,10 @@ const result = spawnSync(config.check, {
 });
 
 if (result.status === 0) {
-  state.passed = [...state.passed, now].slice(-20);
-  state.failed = null;
-  save();
+  state.recordPass(now);
   process.exit(0);
 }
-state.failed = now;
-save();
+state.recordFailure(now);
 block(
   `Code changed and \`${config.check}\` fails. Fix the cause before you finish; don't silence or weaken the check.\n${tail(`${result.stdout}${result.stderr}${result.error?.message ?? ''}`)}`,
 );
