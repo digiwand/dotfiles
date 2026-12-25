@@ -11,6 +11,8 @@ Scaffold for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) user 
 
 `~/.claude/settings.json` and any tokens stay local (see root `.gitignore`). Do not put API keys in this folder. To give Claude Code an API key without storing it here, see [Anthropic API Key Helper Script](guides/anthropic-key-helper-script.md).
 
+For why each permission and sandbox rule was chosen or rejected, see [Permission choices](guides/permission-choices.md).
+
 After cloning:
 
 ```shell
