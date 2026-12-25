@@ -915,3 +915,47 @@ export function check(command, { root = null, cwd = root, agentCommands = [] } =
   }
   return { ok: true };
 }
+
+/** The git subcommands a reviewer runs. */
+const REVIEW_GIT = new Set([
+  'blame',
+  'branch',
+  'describe',
+  'diff',
+  'grep',
+  'log',
+  'ls-files',
+  'merge-base',
+  'rev-parse',
+  'shortlog',
+  'show',
+  'status',
+]);
+const FILE_CHANGERS = new Set(['cp', 'mkdir', 'mv', 'rm', 'tee', 'touch']);
+
+/** Why a segment does more than read, or null. */
+function reviewerProblem(seg) {
+  const write = seg.redirects.find((r) => r.op.includes('>') && r.target !== '/dev/null' && !/^\d$/.test(r.target));
+  if (write) return `a write to ${write.target}`;
+  const args = words(seg);
+  if (!args.length) return null;
+  const cmd = base(args[0]);
+  if (FILE_CHANGERS.has(cmd)) return `${cmd}, which changes files`;
+  if (cmd !== 'git') return null;
+  const { sub } = gitCommand(args);
+  return sub && !REVIEW_GIT.has(sub) ? `git ${sub}` : null;
+}
+
+/**
+ * Whether a reviewer may run `command`: { ok: true } or { ok: false, reason }. A tripwire, not a boundary: a program
+ * it runs, such as a test, can still write or call git.
+ */
+export function checkReadOnly(command) {
+  const parsed = parse(command);
+  if (parsed.error) return { ok: false, reason: `it uses ${parsed.error}` };
+  for (const seg of parsed.segments) {
+    const problem = commonProblem(seg) ?? reviewerProblem(seg);
+    if (problem) return { ok: false, reason: `it uses ${problem}` };
+  }
+  return { ok: true };
+}
