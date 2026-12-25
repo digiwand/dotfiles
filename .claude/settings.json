@@ -38,6 +38,7 @@
         "~/.local/share/digikit",
         "./.claude/digikit.json",
         "./claude",
+        "./home-links",
         "./install.sh",
         "./scripts",
         "./template",
@@ -49,6 +50,7 @@
   "permissions": {
     "ask": [
       "Edit(**/claude/**)",
+      "Edit(**/home-links)",
       "Edit(**/install.sh)",
       "Edit(**/template/**)",
       "Edit(**/uninstall.sh)",

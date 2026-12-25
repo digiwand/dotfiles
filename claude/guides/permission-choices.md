@@ -79,6 +79,8 @@ When a rule changes, update its row. Git history keeps the older choices. `tests
 | `./.claude/digikit.json` | write-blocked | template, repo | Names the check command, which runs outside the sandbox |
 | `~/.local/share/digikit` | write-blocked | template, repo | Holds the git hooks that adopted repos run |
 | `./claude`, `./install.sh`, `./scripts`, `./template`, `./uninstall.sh`, `./zsh` | write-blocked | repo | This repo links or runs these from the checkout |
+| `**/home-links` | ask | repo | Decides what `install.sh` links into `$HOME` |
+| `./home-links` | write-blocked | repo | Decides what `install.sh` links into `$HOME` |
 
 ## Other shell commands
 

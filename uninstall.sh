@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
+# Removes home symlinks that point into this repo.
+# Global Git settings, local Claude settings, aliases and Oh My Zsh stay.
 set -euo pipefail
-
-# Removes home symlinks that point into this repo. Leaves global Git settings,
-# local Claude settings, aliases, and Oh My Zsh in place.
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -27,10 +26,12 @@ unlink_if_ours() {
 
 echo "Uninstalling symlinks for $DOTFILES_ROOT"
 
-unlink_if_ours "$HOME/.zshrc"
+while read -r source dest <&3 || [[ -n "$source" ]]; do
+  [[ -z "$source" || "$source" == \#* ]] && continue
+  unlink_if_ours "$HOME/$dest"
+done 3<"$DOTFILES_ROOT/home-links"
 # Clean up a legacy ~/.gitconfig symlink from older installer versions.
 unlink_if_ours "$HOME/.gitconfig"
-unlink_if_ours "$HOME/.claude/CLAUDE.md"
 
 echo
 echo "uninstall.sh completed"

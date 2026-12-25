@@ -26,8 +26,13 @@ test('keeps every rule the template gives an adopted repo', () => {
 });
 
 test('protects every file install.sh links or runs', () => {
-  const used = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
-  assert.ok(used.length > 0);
+  const linked = read('home-links')
+    .split('\n')
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(' ')[0]);
+  assert.ok(linked.length > 0);
+  const named = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
+  const used = [...named, ...linked];
   // git/gitconfig is only compared against, to remove a link an earlier version made.
   for (const file of used.filter((path) => path !== 'git/gitconfig')) assert.ok(isProtected(file), file);
 });

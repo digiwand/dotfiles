@@ -76,13 +76,27 @@ configure_git() {
   echo "CONFIGURED shared Git defaults in $gitconfig"
 }
 
+link_home_files() {
+  local force="$1"
+  local source dest extra
+  while read -r source dest extra <&3 || [[ -n "$source" ]]; do
+    [[ -z "$source" || "$source" == \#* ]] && continue
+    # An empty destination would be $HOME itself, which --force would move away.
+    if [[ -z "$dest" || -n "$extra" ]]; then
+      echo "ERROR home-links: expected two paths, got: $source $dest $extra" >&2
+      return 1
+    fi
+    link_file "$DOTFILES_ROOT/$source" "$HOME/$dest" "$force"
+  done 3<"$DOTFILES_ROOT/home-links"
+}
+
 FORCE=0
 for arg in "$@"; do
   case "$arg" in
     --force|-f) FORCE=1 ;;
     --help|-h)
       echo "Usage: ./install.sh [--force]"
-      echo "  Symlinks zsh/claude configs, merges Claude permission rules and configures Git defaults globally."
+      echo "  Symlinks the files in home-links, merges Claude permission rules and configures Git defaults globally."
       echo "  Set user.name and user.email with git config --global."
       exit 0
       ;;
@@ -91,11 +105,8 @@ done
 
 echo "Installing from $DOTFILES_ROOT"
 
-link_file "$DOTFILES_ROOT/zsh/zshrc" "$HOME/.zshrc" "$FORCE"
+link_home_files "$FORCE"
 configure_git
-
-mkdir -p "$HOME/.claude"
-link_file "$DOTFILES_ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" "$FORCE"
 
 # Settings stay local; the tracked base rules are added to them, never linked over them.
 node "$DOTFILES_ROOT/claude/merge-settings.mjs" \
