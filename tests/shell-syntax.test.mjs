@@ -13,6 +13,7 @@ const BASH = [
   'scripts/each-home-link.sh',
   'scripts/git-stash-drop-at',
   'template/.githooks/commit-msg',
+  'template/.githooks/post-merge',
   'template/.githooks/pre-push',
   'template/.githooks/reference-transaction',
   'uninstall.sh',
