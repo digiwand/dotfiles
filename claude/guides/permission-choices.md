@@ -35,7 +35,7 @@ When a rule changes, update its row. Git history keeps the older choices. `tests
 | `git status`, `git status *` | allow | global | `status` rejected `--output` in a test. Claude Code already runs read-only git unprompted, so this mostly states intent |
 | `git diff`, `git log` | allow | global | Exact commands, so no flag can be added |
 | `git fetch origin -- main` | allow | global | Exact command that `/digikit:pr` runs. Kept for automation with a known low risk: `origin` comes from the current folder's git config, which can name a program for fetch to run |
-| `git branch --show-current`, `git rev-parse *` | rejected | - | Removed in `679277c`: Claude Code already runs read-only git unprompted |
+| `git branch --show-current`, `git rev-parse *` | rejected | - | Removed in `7897f34`: Claude Code already runs read-only git unprompted |
 | `git diff *` | rejected | - | `--output` writes files, `--no-index` prints files outside the repo |
 | `git diff*` | rejected | - | Also matches `git difftool`, which runs programs |
 | `git log *` | rejected | - | `--output` with `--format` writes chosen text to a file |
