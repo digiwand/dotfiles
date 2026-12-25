@@ -79,6 +79,8 @@ The sandbox and guards prevent mistakes. They don't contain a hostile or prompt-
 
 Repos adopted before `gh *` was narrowed to `gh pr *` keep the old entry, since adopting only adds settings. In each, remove `"gh *"` from `sandbox.excludedCommands` in `.claude/settings.json`, and copy over `template/.github/workflows/protect-main.yml`.
 
+Repos adopted before `./.github` was added to `sandbox.filesystem.denyWrite` need it added by hand. With it, a sandboxed `git switch`, `pull`, `merge` or `rebase` that changes `.github` fails, so run those in your own terminal.
+
 ## Layout
 
 ```text
