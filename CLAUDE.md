@@ -24,3 +24,4 @@ zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
 - Git config is not symlinked. `configure_git` in `install.sh` writes defaults and aliases into the real `~/.gitconfig` with `git config --global --replace-all`. Add git aliases there; never put identity in the repo.
 - A new symlinked file needs a `link_file` call in `install.sh` and a matching `unlink_if_ours` call in `uninstall.sh`.
 - `claude/settings.base.json` is merged into `~/.claude/settings.json` by `claude/merge-settings.mjs`: additive only, never linked or overwritten. Keep tokens out of it.
+- A change to a permission or sandbox rule updates `claude/guides/permission-choices.md` in the same change.
