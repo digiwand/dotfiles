@@ -36,12 +36,23 @@
         "./.githooks",
         "./.github",
         "~/.local/share/digikit",
-        "./.claude/digikit.json"
+        "./.claude/digikit.json",
+        "./claude",
+        "./install.sh",
+        "./scripts",
+        "./template",
+        "./uninstall.sh",
+        "./zsh"
       ]
     }
   },
   "permissions": {
     "ask": [
+      "Edit(**/claude/**)",
+      "Edit(**/install.sh)",
+      "Edit(**/template/**)",
+      "Edit(**/uninstall.sh)",
+      "Edit(**/zsh/**)",
       "Bash(npm install*)",
       "Bash(npm i *)",
       "Bash(npm add*)",

@@ -1,0 +1,21 @@
+// Tests that this repo's Claude settings keep sandboxed commands off the files that run from the checkout.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const { sandbox } = JSON.parse(read('.claude/settings.json'));
+const isProtected = (file) =>
+  sandbox.filesystem.denyWrite.some((entry) => `./${file}` === entry || `./${file}`.startsWith(`${entry}/`));
+
+test('protects every file install.sh links or runs', () => {
+  const used = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
+  assert.ok(used.length > 0);
+  // git/gitconfig is only compared against, to remove a link an earlier version made.
+  for (const file of used.filter((path) => path !== 'git/gitconfig')) assert.ok(isProtected(file), file);
+});
+
+test('protects what the shell or the person runs from the checkout', () => {
+  for (const file of ['install.sh', 'scripts/digikit-adopt', 'template/.githooks/pre-push', 'uninstall.sh', 'zsh/zshrc'])
+    assert.ok(isProtected(file), file);
+});
