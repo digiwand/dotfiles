@@ -23,11 +23,11 @@ export function write(repo, path, text) {
 
 /** A repo on `main` with one commit, plus a `remove` that deletes it and its worktree. */
 export function scratchRepo(config) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ai-kit-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'digikit-')));
   const repo = join(dir, 'main');
   execFileSync('git', ['init', '-q', '-b', 'main', repo], { env: gitEnv });
   if (config !== undefined)
-    write(repo, '.claude/ai-kit.json', typeof config === 'string' ? config : JSON.stringify(config));
+    write(repo, '.claude/digikit.json', typeof config === 'string' ? config : JSON.stringify(config));
   git(repo, 'add', '-A');
   git(repo, 'commit', '-q', '--allow-empty', '-m', 'chore: init');
   return { repo, dir, remove: () => rmSync(dir, { recursive: true, force: true }) };

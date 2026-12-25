@@ -1,5 +1,5 @@
 {
-  "description": "Guards and the check-on-stop, active in repos with .claude/ai-kit.json",
+  "description": "Guards and the check-on-stop, active in repos with .claude/digikit.json",
   "hooks": {
     "PreToolUse": [
       {
@@ -27,7 +27,7 @@
     ],
     "SubagentStop": [
       {
-        "matcher": "^ai-kit:implementer$",
+        "matcher": "^digikit:implementer$",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/check-turn.mjs\"", "timeout": 600 }
         ]

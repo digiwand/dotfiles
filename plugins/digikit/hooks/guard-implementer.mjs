@@ -22,7 +22,7 @@ const block = (message) => {
 };
 
 const input = await readHookInput();
-if (input.agent_type !== 'ai-kit:implementer') process.exit(0);
+if (input.agent_type !== 'digikit:implementer') process.exit(0);
 // The agent's worktree bounds every path its commands name, so with no cwd, or one outside any repo, nothing runs.
 const cwd = typeof input.cwd === 'string' ? input.cwd : null;
 const root = cwd && repoTop(cwd);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Gives an adopted npm repo its missing check commands.
 //
-//   node fill-ai-kit-check.mjs <repo>
+//   node fill-digikit-check.mjs <repo>
 //
 // The check runs outside the sandbox, so every command written here is one of the fixed strings below: nothing is
 // copied out of the repo. Only npm repos with a lockfile are recognized. A TypeScript repo without a `typecheck` script
@@ -37,9 +37,9 @@ const writeJson = (path, value) => {
 };
 
 function fillConfig(repo) {
-  const path = join(repo, '.claude', 'ai-kit.json');
+  const path = join(repo, '.claude', 'digikit.json');
   const config = readJson(path);
-  if (config.check) return console.log('OK  .claude/ai-kit.json (already has a check)');
+  if (config.check) return console.log('OK  .claude/digikit.json (already has a check)');
   const packagePath = join(repo, 'package.json');
   if (!existsSync(packagePath) || !existsSync(join(repo, 'package-lock.json'))) return;
   // A linked package.json could point outside the repo.
@@ -56,7 +56,7 @@ function fillConfig(repo) {
   // A setup the repo already chose stays.
   if (config.setup) filled.setup = config.setup;
   writeJson(path, filled);
-  console.log(`SET check in .claude/ai-kit.json: ${filled.check}`);
+  console.log(`SET check in .claude/digikit.json: ${filled.check}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) fillConfig(process.argv[2]);

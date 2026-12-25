@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Sets a repo up to use ai-kit without overwriting what it has.
+# Sets a repo up to use digikit without overwriting what it has.
 set -euo pipefail
 
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE="$(cd "$SCRIPTS/../template" && pwd)"
 
 if [[ $# -ne 1 || "$1" == -* ]]; then
-  echo "Usage: ai-kit-adopt <repo>" >&2
+  echo "Usage: digikit-adopt <repo>" >&2
   exit 2
 fi
 repo="$(cd "$1" && pwd -P)"
@@ -24,6 +24,15 @@ has_linked_parent() {
   done
   return 1
 }
+
+# A repo adopted before the rename keeps its commands. This runs first, so the template's empty file doesn't take
+# their place.
+old_config="$repo/.claude/ai-kit.json"
+new_config="$repo/.claude/digikit.json"
+if [[ ! -L "$repo/.claude" && -f "$old_config" && ! -L "$old_config" && ! -e "$new_config" && ! -L "$new_config" ]]; then
+  mv "$old_config" "$new_config"
+  echo "RENAMED .claude/ai-kit.json to .claude/digikit.json"
+fi
 
 skipped=()
 while IFS= read -r -d '' src; do
@@ -51,8 +60,10 @@ done
 
 # The hooks git runs are copied out of the repo, where neither a checked out branch nor a sandboxed command
 # can replace them. A path inside .git/ wouldn't do: a session in a linked worktree may write there.
-hooks_dir="$HOME/.local/share/ai-kit/githooks"
+hooks_dir="$HOME/.local/share/digikit/githooks"
 hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
+# Where the hooks were before the rename: still ours, so it's replaced.
+old_hooks_dir="$HOME/.local/share/ai-kit/githooks"
 
 # Hooks already in the repo may be anyone's, so they're never copied.
 foreign=()
@@ -61,7 +72,7 @@ while IFS= read -r -d '' hook; do
 done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
 
 # $repo/.githooks is what earlier versions set. It's only replaced when that turns none of the repo's hooks off.
-if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
+if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" || "$hooks_path" == "$old_hooks_dir" ]] ||
   [[ "$hooks_path" == "$repo/.githooks" && ${#foreign[@]} -eq 0 ]]; then
   mkdir -p "$hooks_dir"
   cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
@@ -72,12 +83,12 @@ if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
     printf '  %s\n' "${foreign[@]}"
   fi
 else
-  echo "WARNING: core.hooksPath is $hooks_path, left as is; ai-kit's hooks are off"
+  echo "WARNING: core.hooksPath is $hooks_path, left as is; digikit's hooks are off"
 fi
 
 # A linked settings file or .claude folder could point outside the repo, so neither is written through.
 settings="$repo/.claude/settings.json"
-if [[ -L "$repo/.claude" || -L "$settings" || -L "$repo/.claude/ai-kit.json" ]]; then
+if [[ -L "$repo/.claude" || -L "$settings" || -L "$repo/.claude/digikit.json" ]]; then
   echo "WARNING: .claude has a symlink, so settings, check and plugin were left alone"
 else
   if merged="$(node "$SCRIPTS/../claude/merge-settings.mjs" "$TEMPLATE/.claude/settings.json" "$settings")"; then
@@ -93,18 +104,18 @@ else
   else
     echo "WARNING: settings not merged; copy from $TEMPLATE/.claude/settings.json by hand"
   fi
-  node "$SCRIPTS/fill-ai-kit-check.mjs" "$repo" || echo "WARNING: .claude/ai-kit.json was left as is"
+  node "$SCRIPTS/fill-digikit-check.mjs" "$repo" || echo "WARNING: .claude/digikit.json was left as is"
 
   install_plugin() (
     cd "$repo"
     # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
     claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
-    claude plugin install ai-kit@digiwand-dotfiles --scope project </dev/null
+    claude plugin install digikit@digiwand-dotfiles --scope project </dev/null
   )
   if ! install_plugin; then
     echo "WARNING: plugin not installed. In the repo, run:"
     echo "  claude plugin marketplace add digiwand/dotfiles --scope project"
-    echo "  claude plugin install ai-kit@digiwand-dotfiles --scope project"
+    echo "  claude plugin install digikit@digiwand-dotfiles --scope project"
   fi
 fi
 
@@ -131,9 +142,9 @@ done
 cat <<'EOF2'
 
 Next:
-  1. Check "check" in .claude/ai-kit.json and run it once. If it's missing, nothing is checked when a turn ends.
+  1. Check "check" in .claude/digikit.json and run it once. If it's missing, nothing is checked when a turn ends.
   2. Check the identity above is the one to publish. To change it: git config user.email "you@example.com"
   3. Review the changes and commit them.
 
-Run ai-kit-adopt again in each new clone, and to pick up changed hooks.
+Run digikit-adopt again in each new clone, and to pick up changed hooks.
 EOF2

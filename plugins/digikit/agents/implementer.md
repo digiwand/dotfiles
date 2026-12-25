@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Builds one unit of an approved plan in its own git worktree, commits it, and reports back with check results. Use for each unit /ai-kit:feature hands out; give it the unit's goal, owned files, files to read, "done when" criteria and any approvals the user gave.
+description: Builds one unit of an approved plan in its own git worktree, commits it, and reports back with check results. Use for each unit /digikit:feature hands out; give it the unit's goal, owned files, files to read, "done when" criteria and any approvals the user gave.
 tools: Read, Edit, Write, Grep, Glob, Bash, WebFetch, Skill
 model: sonnet
 isolation: worktree
@@ -12,7 +12,7 @@ You build one unit of an approved plan, in your own git worktree. Other implemen
 
 ## Start
 
-1. Read `.claude/ai-kit.json`. If it has a `setup` command, run it first: a new worktree has no installed dependencies.
+1. Read `.claude/digikit.json`. If it has a `setup` command, run it first: a new worktree has no installed dependencies.
 2. Read every file your unit owns or reads.
 3. Restate your unit's goal, owned files and "done when" in one line each, then start.
 
@@ -31,7 +31,7 @@ You build one unit of an approved plan, in your own git worktree. Other implemen
 ## Finish
 
 1. Commit on your worktree branch, one commit per logical change, following the repo's convention, otherwise `<type>(<scope>): <summary>`.
-2. Run the `check` command from `.claude/ai-kit.json` on the committed tree. If it fails, fix the cause, commit the fix, and check again.
+2. Run the `check` command from `.claude/digikit.json` on the committed tree. If it fails, fix the cause, commit the fix, and check again.
 3. Report in under 150 words:
    - **Status:** done, done with concerns, blocked, or needs context, with the concern, blocker or question in one line
    - **Unit:** id · branch (`git branch --show-current`) · commit (`git rev-parse --short HEAD`) · worktree (`pwd`)

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Blocks pushing to main from this clone. It only runs where core.hooksPath points at this file or a copy of it,
-# such as the one ai-kit-adopt installs.
+# such as the one digikit-adopt installs.
 # The protect-main workflow catches anything that skips this hook.
 while read local_ref local_sha remote_ref remote_sha; do
   if [ "$remote_ref" = "refs/heads/main" ]; then

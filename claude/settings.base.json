@@ -22,7 +22,7 @@
       "Edit(**/.claude/skills/**)",
       "Edit(**/.githooks/**)",
       "Edit(**/.github/**)",
-      "Edit(**/.claude/ai-kit.json)"
+      "Edit(**/.claude/digikit.json)"
     ],
     "deny": [
       "Read(**/.env)",
