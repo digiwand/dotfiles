@@ -32,6 +32,8 @@ chsh -s /bin/zsh
 `install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` or `~/.claude/CLAUDE.md`: a file is backed up first, a link pointing elsewhere is removed.
 `./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
+To find installed copies that fell behind this repo (links, git hooks, the plugin), run `dotfiles-doctor.mjs`. It changes nothing and prints the command that fixes each one. Fetch first, so it knows the latest plugin.
+
 ## digikit: the Claude workflow for other repos
 
 The `digikit` plugin adds a secrets guard, a check that runs when a turn changed code, `/digikit:feature` and `/digikit:pr`. To adopt, configure or update it, and for its known risks, see [plugins/digikit](plugins/digikit/README.md).
@@ -45,10 +47,11 @@ dotfiles/
   claude/          # your Claude user config and guides
   git/docs/        # git and GitHub guides
   plugins/digikit/ # the digikit Claude plugin
-  scripts/         # PATH utilities (digikit-adopt, git-stash-drop-at)
+  scripts/         # PATH utilities (digikit-adopt, dotfiles-doctor, git-stash-drop-at)
   template/        # files a repo gets from digikit-adopt
   tests/           # node --test 'tests/**/*.test.mjs'
   zsh/             # zshrc, env, aliases, Oh My Zsh theme
+  home-links       # which files are linked into $HOME
   install.sh       # symlinks into $HOME
   uninstall.sh     # removes those symlinks
 ```
