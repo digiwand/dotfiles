@@ -108,13 +108,24 @@ else
   fi
 fi
 
+# Claude's sandboxed git can't read the global config, so the identity has to be in the repo's own. Without it git
+# makes an address up from the machine's name; useConfigOnly has it refuse to commit instead.
+git -C "$repo" config user.useConfigOnly true
+for key in user.name user.email; do
+  value="$(git -C "$repo" config --get "$key" || true)"
+  if [[ -z "$value" ]]; then
+    echo "WARNING: no $key found. In the repo, run: git config $key \"...\""
+  else
+    git -C "$repo" config --local "$key" "$value"
+    echo "SET $key for this repo to $value"
+  fi
+done
+
 cat <<'EOF2'
 
 Next:
   1. Check "check" in .claude/ai-kit.json and run it once. If it's missing, nothing is checked when a turn ends.
-  2. In the repo, set the identity Claude commits with (sandboxed git can't read your global config):
-       git config user.name "Your Name"
-       git config user.email "you@example.com"
+  2. Check the identity above is the one to publish. To change it: git config user.email "you@example.com"
   3. Review the changes and commit them.
 
 Run ai-kit-adopt again in each new clone, and to pick up changed hooks.

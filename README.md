@@ -44,7 +44,7 @@ ai-kit-adopt ~/git/my-repo    # copies template/, merges settings, installs the 
 
 The git hooks run from a copy in `~/.local/share/ai-kit/githooks`, so checking out a branch can't replace them. Run `ai-kit-adopt` again in each new clone, and to pick up changed hooks.
 
-Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so set `user.name` and `user.email` in the repo.
+Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so `ai-kit-adopt` copies your `user.name` and `user.email` into the repo's config. Check the address it prints.
 
 An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` if it has none, plus a `typecheck` script if it uses TypeScript without one. Check them, or set them yourself, then commit:
 
