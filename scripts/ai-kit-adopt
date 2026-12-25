@@ -108,6 +108,13 @@ else
   fi
 fi
 
+# Agents work in .claude/worktrees/, so a linter that walks the whole repo would fail on their unfinished code.
+for config in "$repo"/eslint.config.*; do
+  if [[ -f "$config" ]] && ! grep -qF '.claude' "$config"; then
+    echo "WARNING: add \".claude/worktrees/**\" to the ignores in ${config##*/}"
+  fi
+done
+
 # Claude's sandboxed git can't read the global config, so the identity has to be in the repo's own. Without it git
 # makes an address up from the machine's name; useConfigOnly has it refuse to commit instead.
 git -C "$repo" config user.useConfigOnly true

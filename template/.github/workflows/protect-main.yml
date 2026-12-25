@@ -26,7 +26,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+          FORCED: ${{ github.event.forced }}
         run: |
+          # A force push back to an older merged commit would otherwise pass the PR lookup.
+          if [ "$FORCED" = "true" ]; then
+            echo "::error::Force push to main by ${{ github.actor }}. Fix main manually."
+            exit 1
+          fi
+
           # GitHub can take a few seconds to link a merge commit to its PR, so retry.
           for i in 1 2 3 4 5 6; do
             PR=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" \

@@ -16,7 +16,7 @@ GitHub Free doesn't enforce branch protection or rulesets on private repos. GitH
 | Layer | Where it runs | Catches | Misses |
 | --- | --- | --- | --- |
 | `pre-push` hook | Each local clone | `git push` to `main`, before anything reaches GitHub | `--no-verify`, clones where the hook isn't turned on, cloud agents, web and API edits |
-| `protect-main` workflow | GitHub Actions | Any push to `main` that didn't come from a merged PR, from any account or tool | Force pushes, `[skip ci]` commits, and every push once Actions minutes run out. It can't revert changes to workflow files. It also acts only after the push lands. |
+| `protect-main` workflow | GitHub Actions | Any push to `main` that didn't come from a merged PR, from any account or tool | `[skip ci]` commits, a second direct push made before the first is reverted, and every push once Actions minutes run out. It fails on a force push but can't revert it. It can't revert changes to workflow files. It also acts only after the push lands. |
 
 The hook stops mistakes early. The workflow is the backstop: it reverts `main` and fails the run, so GitHub emails you.
 
@@ -50,7 +50,7 @@ On every push to `main`, the workflow:
 2. If it finds none, adds a commit that restores `main` to its file tree from before the push. The reverted commits stay in history.
 3. Fails the run, so GitHub emails you.
 
-To get alerts without reverts, set `AUTO_REVERT: "false"` in the workflow. The revert is pushed with `GITHUB_TOKEN`, which doesn't start other workflows, so it can't loop. Force pushes aren't reverted: the run logs an error, and you fix `main` yourself.
+To get alerts without reverts, set `AUTO_REVERT: "false"` in the workflow. The revert is pushed with `GITHUB_TOKEN`, which doesn't start other workflows, so it can't loop. Force pushes aren't reverted: the run fails, and you fix `main` yourself. Two direct pushes in quick succession can leave the changes on `main`: both runs fail, so check `main` after either email.
 
 ### 2. Turn on the hook in each clone
 
