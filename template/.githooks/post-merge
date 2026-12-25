@@ -1,0 +1,24 @@
+#!/bin/sh
+# Runs dotfiles-doctor after a merge that changed what it checks.
+# Every adopted repo shares this hook; it acts only where there's a home-links file.
+[ -f home-links ] || exit 0
+git diff --quiet ORIG_HEAD HEAD -- home-links plugins template && exit 0
+
+# A relative PATH entry would let the merged repo supply the doctor. `command -v` hides which entry matched.
+doctor=
+set -f
+IFS=:
+for entry in $PATH; do
+  case "$entry" in
+    /*) [ -x "$entry/dotfiles-doctor.mjs" ] && doctor="$entry/dotfiles-doctor.mjs" && break ;;
+  esac
+done
+unset IFS
+set +f
+[ -n "$doctor" ] || exit 0
+
+# Git points hooks at this repo, but the doctor asks git about its own.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+# It exits 1 when something is stale, which mustn't make the merge look failed.
+"$doctor" || true
