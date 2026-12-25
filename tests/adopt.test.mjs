@@ -68,10 +68,12 @@ test('does not run a hook that a checked out branch brings', () => {
   assert.equal(existsSync(join(other.repo, 'ran')), false);
 });
 
-test('moves a repo off the tracked hooks folder', () => {
-  git(repo, 'config', 'core.hooksPath', join(repo, '.githooks'));
-  assert.equal(adopt().status, 0);
-  assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), hooksDir);
+test('moves a repo off the tracked hooks folder, however its path is written', () => {
+  for (const path of [join(repo, '.githooks'), '.githooks']) {
+    git(repo, 'config', 'core.hooksPath', path);
+    assert.equal(adopt().status, 0);
+    assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), hooksDir, path);
+  }
 });
 
 test("keeps agent worktrees out of the repo's status", () => {

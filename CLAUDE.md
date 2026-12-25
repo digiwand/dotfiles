@@ -17,7 +17,7 @@ zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
 
 ## Non-obvious rules
 
-- Never push to main. Work on a branch and open a pull request. The `.githooks/pre-push` hook blocks it once a clone runs `git config core.hooksPath .githooks`; the protect-main workflow reverts direct pushes (see `git/docs/protect-main.md`).
+- Never push to main. Work on a branch and open a pull request. The `.githooks/pre-push` hook blocks it once a clone runs `git config core.hooksPath .githooks`, and `scripts/digikit-adopt .` moves that to a copy outside the repo; the protect-main workflow reverts direct pushes (see `git/docs/protect-main.md`).
 - `claude/CLAUDE.md` is symlinked to `~/.claude/CLAUDE.md`: it is the user's global instructions for every project. Editing it changes agent behavior everywhere. This root file is repo-only.
 - `template/.githooks/pre-push` and `template/.github/workflows/protect-main.yml` are copies of this repo's own, and the template's deny and ask rules include those in `claude/settings.base.json`. A test keeps them in step.
 - `plugins/digikit/hooks` must fail closed where they guard: exit 2 blocks, any other code lets the tool run.
