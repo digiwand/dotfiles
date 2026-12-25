@@ -21,6 +21,7 @@ When rules conflict, the higher one wins:
 - If a request is materially ambiguous, ask one question. Otherwise proceed and state your assumptions.
 - Finish what was asked. If you deliver less, say what and why; never silently substitute a smaller version.
 - In prose you write (comments, docs, commits, PRs), use ` - ` instead of em dashes.
+- Write docs and notes for a reader who wasn't there: name the actual command, file or setting, say what changes for them and how to undo it. Avoid shorthand such as "the merged settings" and open-ended phrases such as "and other features" without saying which or linking the list.
 
 # Design
 
