@@ -3,12 +3,9 @@ export DOTFILES_HOME="${${(%):-%x}:A:h:h}"
 
 # Path to your oh-my-zsh installation.
 # Prefer the standard Oh My Zsh location; fall back to a previous custom path.
-if [[ -d "$HOME/.oh-my-zsh" ]]; then
-  export ZSH="$HOME/.oh-my-zsh"
-elif [[ -d "$HOME/git/.oh-my-zsh" ]]; then
+export ZSH="$HOME/.oh-my-zsh"
+if [[ ! -d "$ZSH" && -d "$HOME/git/.oh-my-zsh" ]]; then
   export ZSH="$HOME/git/.oh-my-zsh"
-else
-  export ZSH="$HOME/.oh-my-zsh"
 fi
 
 # Custom env: PATH, aliases

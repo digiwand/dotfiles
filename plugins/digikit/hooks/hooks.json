@@ -1,5 +1,5 @@
 {
-  "description": "Guards and the check-on-stop, active in repos with .claude/digikit.json",
+  "description": "Agent guards everywhere; the .env guard and check-on-stop only in repos with .claude/digikit.json",
   "hooks": {
     "PreToolUse": [
       {

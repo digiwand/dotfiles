@@ -4,18 +4,39 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-No build. CI runs the tests and shell checks on pull requests and pushes to main, alongside the protect-main workflow. Test, install/uninstall and check shell changes by hand:
+No build. One command checks everything, here and in CI: tests, shell syntax and ShellCheck (skipped locally if not installed).
 
 ```bash
 node --test 'tests/**/*.test.mjs'
 ./install.sh [--force]   # --force backs up and replaces existing files
 ./uninstall.sh           # removes only symlinks pointing into this repo
-bash -n install.sh uninstall.sh scripts/git-stash-drop-at
-shellcheck install.sh uninstall.sh scripts/git-stash-drop-at   # if installed: brew install shellcheck
-zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
 ```
 
+A new shell script goes in the lists in `tests/shell-syntax.test.mjs`.
+
+## Where to look
+
+Open only what the task needs.
+
+| Task | Start at |
+|---|---|
+| Why a command was refused to an agent | `plugins/digikit/lib/shell-guard.mjs`, which names the rule files below |
+| Parsing commands | `plugins/digikit/lib/parse-command.mjs` |
+| Rules for every agent, then git | `plugins/digikit/lib/every-agent-rules.mjs`, `git-command-rules.mjs` |
+| Implementer rules | `plugins/digikit/lib/implementer-rules.mjs` |
+| Paths, file writes, npm and node | `plugins/digikit/lib/path-rules.mjs`, `file-write-rules.mjs`, `run-code-rules.mjs` |
+| Reviewer rules | `plugins/digikit/lib/reviewer-rules.mjs` |
+| Check after a turn | `plugins/digikit/hooks/check-turn.mjs` |
+| The `.env` guard | `plugins/digikit/hooks/block-env.mjs` |
+| `/digikit:feature`, `/digikit:pr`, agents | `plugins/digikit/skills/`, `plugins/digikit/agents/` |
+| Adopting a repo | `scripts/digikit-adopt`, `template/`, `plugins/digikit/README.md` |
+| Permission and sandbox rules | `claude/guides/permission-choices.md` |
+| Protecting `main` | `git/docs/protect-main.md` |
+| Claude API key setup | `claude/guides/anthropic-key-helper-script.md` |
+
 ## Non-obvious rules
+
+- A change under `plugins/` or `template/` changes what agents may do, here and in adopted repos: give it a security review, as for `.claude/`.
 
 - Never push to main. Work on a branch and open a pull request. The `.githooks/pre-push` hook blocks it once a clone runs `git config core.hooksPath .githooks`, and `scripts/digikit-adopt .` moves that to a copy outside the repo; the protect-main workflow reverts direct pushes (see `git/docs/protect-main.md`).
 - `claude/CLAUDE.md` is symlinked to `~/.claude/CLAUDE.md`: it is the user's global instructions for every project. Editing it changes agent behavior everywhere. This root file is repo-only.

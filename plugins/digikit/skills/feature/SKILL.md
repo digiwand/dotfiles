@@ -47,7 +47,7 @@ Merge each passing unit, one at a time, with `git merge --no-ff <unit-branch>`. 
 
 ## 6. Review the whole branch
 
-Spawn one `digikit:reviewer` on Opus (`model: opus`) on this branch with `main` as the base, and as its spec the goal and every unit's "done when", plus the ledger's should-fixes to sort. If the branch changes anything under `.claude/`, `.githooks/` or `.github/`, also run the `security-review` skill and treat each finding it keeps as a must-fix.
+Spawn one `digikit:reviewer` on Opus (`model: opus`) on this branch with `main` as the base, and as its spec the goal and every unit's "done when", plus the ledger's should-fixes to sort. If the branch changes anything under `.claude/`, `.githooks/`, `.github/` or a path the repo's CLAUDE.md marks for security review, also run the `security-review` skill and treat each finding it keeps as a must-fix.
 
 For these must-fixes, spawn one fresh implementer that owns exactly the files they name, verify and review it as in step 4, merge it and run the check. Allow at most 2 rounds. Every later change the user asks for goes the same way.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Installs this repo's config into $HOME.
 set -euo pipefail
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,7 +26,8 @@ link_file() {
       echo "SKIP $dest (exists). Back it up or re-run with --force to replace with a symlink."
       return 0
     fi
-    local backup="${dest}.bak.$(date +%Y%m%d%H%M%S)"
+    local backup
+    backup="${dest}.bak.$(date +%Y%m%d%H%M%S)"
     mv "$dest" "$backup"
     echo "BACKED UP $dest -> $backup"
   fi

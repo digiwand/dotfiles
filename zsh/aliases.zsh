@@ -1,6 +1,4 @@
-#--------------------------------------------------------------------------
-#  main utilities
-#--------------------------------------------------------------------------
+# Defines the repo's tracked aliases.
 
 alias chrome="open -a Google\ Chrome --args --no-referrers"
 

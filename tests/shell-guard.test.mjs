@@ -642,8 +642,13 @@ describe('check: zsh redirect spellings and symlinked write targets', () => {
   writeFileSync(join(root, 'a.txt'), 'x');
   symlinkSync(join(root, 'scripts'), join(root, 'sub', 'inner'));
   symlinkSync('/etc', join(root, 'sub', 'out'));
+  symlinkSync(join(root, 'scripts', 'x.mjs'), join(root, '1'));
+  writeFileSync(join(root, 'scripts', 'x.mjs'), 'x');
 
   for (const command of [
+    // a digit names a file unless the operator copies a descriptor
+    'echo x > 1',
+    'echo x >> 1',
     'echo x &>! scripts/x.mjs',
     'echo x &>| scripts/x.mjs',
     'echo x >&! .git',

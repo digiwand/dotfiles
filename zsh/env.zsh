@@ -1,5 +1,6 @@
 #!/usr/bin/env zsh
-# Shell PATH and machine-local aliases. NVM is loaded via the Oh My Zsh `nvm` plugin.
+# Prepares the interactive shell's environment.
+# NVM is loaded by the Oh My Zsh `nvm` plugin, not here.
 
 PATH="$HOME/.local/bin:$HOME/bin:$DOTFILES_HOME/scripts:$PATH"
 

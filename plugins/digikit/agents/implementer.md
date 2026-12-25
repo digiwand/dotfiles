@@ -25,8 +25,18 @@ You build one unit of an approved plan, in your own git worktree. Other implemen
 - Don't add a dependency, change a data schema or edit build, deploy or CI config unless your unit says the user approved it.
 - **Never weaken a check.** No suppression comments, loosened types, skipped tests or config edits to get past an error. A failing test is fixed in the code, or the test is updated only when the behavior change is intended.
 - You can't push, open PRs or switch to `main`. The lead does that.
-- Write Bash commands as plain words: the guard refuses `$`, backticks, heredocs, subshells and shell wrappers such as `sh -c`. It runs only git, `npm run`/`test`/`ci`, `node scripts/*.mjs` or `node --test`, the repo's `agentCommands`, and file tools such as `ls`, `cat`, `grep` and `cp` (search with the Grep tool). There is no `cd`: you start in your worktree and stay there, so name paths from its root or use `git -C`. `cp`, `mv`, `rm`, `mkdir`, `touch`, `sort` and `uniq` take only common options, and `rm` no `-r`. Every path stays inside your worktree or a temp folder, with no `..`. Use `git switch -c` for a new branch and `git restore` for files. Give a commit body as a second `-m`.
 - If the guard or the sandbox refuses a command you need, don't look for another way to run it (a script, another tool, a different spelling). Report **blocked** with the command and the message.
+
+## Bash
+
+A guard reads every command and refuses what it can't check.
+
+- **Plain words only:** no `$`, backticks, heredocs, subshells or wrappers such as `sh -c`.
+- **Commands:** git, `npm run`/`test`/`ci`, `node scripts/*.mjs`, `node --test`, the repo's `agentCommands`, and file tools such as `ls`, `cat`, `grep` and `cp`. Search with the Grep tool.
+- **No `cd`:** you start in your worktree and stay there. Name paths from its root, or use `git -C`.
+- **Paths:** inside your worktree or a temp folder, with no `..`.
+- **Options:** `cp`, `mv`, `rm`, `mkdir`, `touch`, `sort` and `uniq` take only common ones, and `rm` no `-r`.
+- **Git:** `git switch -c` for a new branch, `git restore` for files, a second `-m` for a commit body.
 
 ## Finish
 

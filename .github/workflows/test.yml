@@ -19,20 +19,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Install ShellCheck
+        run: command -v shellcheck || brew install shellcheck
       - name: Tests
         run: node --test 'tests/**/*.test.mjs'
-      - name: Bash syntax
-        run: |
-          for file in install.sh uninstall.sh scripts/git-stash-drop-at scripts/digikit-adopt; do
-            bash -n "$file"
-          done
-      - name: Zsh syntax
-        run: |
-          for file in zsh/zshrc zsh/env.zsh zsh/aliases.zsh zsh/themes/sea.zsh-theme; do
-            zsh -n "$file"
-          done
-      - name: ShellCheck
-        run: |
-          command -v shellcheck || brew install shellcheck
-          shellcheck --severity=error install.sh uninstall.sh scripts/git-stash-drop-at scripts/digikit-adopt \
-            template/.githooks/commit-msg template/.githooks/pre-push template/.githooks/reference-transaction

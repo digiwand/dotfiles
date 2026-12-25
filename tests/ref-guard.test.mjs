@@ -1,13 +1,12 @@
 // Tests template/.githooks/ref-guard.mjs and its hook. The hook test runs real git in a throwaway repo whose
 // hooksPath points at copies of the template's files.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { mainRefs } from '../template/.githooks/ref-guard.mjs';
+import { git, scratchRepo } from './scratch-repo.mjs';
 
 const ZERO = '0'.repeat(40);
 const ONE = '1'.repeat(40);
@@ -28,8 +27,9 @@ describe('mainRefs', () => {
 
 describe('reference-transaction hook', () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ref-guard-')));
-  after(() => rmSync(dir, { recursive: true, force: true }));
+  // The first commit is made before the hooks are on.
+  const { repo: main, dir, remove } = scratchRepo();
+  after(remove);
 
   // Only this hook and its script, so the fixture commits don't depend on the other hooks.
   const hooks = join(dir, 'hooks');
@@ -37,19 +37,7 @@ describe('reference-transaction hook', () => {
   for (const name of ['reference-transaction', 'ref-guard.mjs'])
     cpSync(join(repoRoot, 'template', '.githooks', name), join(hooks, name));
 
-  const main = join(dir, 'main');
   const unit = join(dir, 'unit');
-  const env = {
-    ...process.env,
-    GIT_AUTHOR_NAME: 't',
-    GIT_AUTHOR_EMAIL: 't@example.com',
-    GIT_COMMITTER_NAME: 't',
-    GIT_COMMITTER_EMAIL: 't@example.com',
-  };
-  const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' });
-  execFileSync('git', ['init', '-q', '-b', 'main', main]);
-  // Before the hooks: the first commits, with subjects the commit-msg hook would also accept.
-  git(main, 'commit', '-q', '--allow-empty', '-m', 'chore(harness): init');
   git(main, 'config', 'core.hooksPath', hooks);
   git(main, 'switch', '-q', '-c', 'feature');
   git(main, 'worktree', 'add', '-q', unit, '-b', 'unit');
