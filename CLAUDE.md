@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-No build, and CI only runs the protect-main workflow. Test, install/uninstall and check shell changes by hand:
+No build. CI runs the tests and shell checks on pull requests and pushes to main, alongside the protect-main workflow. Test, install/uninstall and check shell changes by hand:
 
 ```bash
 node --test 'tests/**/*.test.mjs'

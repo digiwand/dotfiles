@@ -1,0 +1,38 @@
+# Runs the repo's tests and shell checks on every change.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # macOS, because that is where these scripts run.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Tests
+        run: node --test 'tests/**/*.test.mjs'
+      - name: Bash syntax
+        run: |
+          for file in install.sh uninstall.sh scripts/git-stash-drop-at scripts/digikit-adopt; do
+            bash -n "$file"
+          done
+      - name: Zsh syntax
+        run: |
+          for file in zsh/zshrc zsh/env.zsh zsh/aliases.zsh zsh/themes/sea.zsh-theme; do
+            zsh -n "$file"
+          done
+      - name: ShellCheck
+        run: |
+          command -v shellcheck || brew install shellcheck
+          shellcheck --severity=error install.sh uninstall.sh scripts/git-stash-drop-at scripts/digikit-adopt \
+            template/.githooks/commit-msg template/.githooks/pre-push template/.githooks/reference-transaction
