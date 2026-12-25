@@ -13,7 +13,16 @@ The Claude workflow for other repos: a secrets guard, a check that runs when a t
 digikit-adopt ~/git/my-repo    # copies template/, merges settings, installs the plugin
 ```
 
-Run it again in each new clone, and to pick up changed hooks.
+The command is on your `PATH` once this repo's `install.sh` has run. It copies from your local dotfiles checkout, so pull that first.
+
+| When | Why |
+|---|---|
+| A repo doesn't use digikit yet | Sets it up. Commit the changes it makes. |
+| You cloned an adopted repo | The git hooks and your identity live in each clone's git config, which cloning doesn't copy. |
+| `template/.githooks` changed | Recopies the hooks. All adopted repos on the machine share one copy, so running it in any one of them is enough. |
+| `template/` gained a file or setting | Adds it. Run it in each repo that needs it. |
+
+A re-run only adds: it never overwrites a file or setting the repo already has, so copy a changed template file over by hand. You don't need it to [update the plugin](#install-or-update-the-plugin).
 
 - The git hooks run from a copy in `~/.local/share/digikit/githooks`, so checking out a branch can't replace them.
 - Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so `digikit-adopt` copies your `user.name` and `user.email` into the repo's config. Check the address it prints.
