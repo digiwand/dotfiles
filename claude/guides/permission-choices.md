@@ -8,6 +8,7 @@ Records why each Claude Code permission or sandbox rule was chosen or rejected.
 - `outside sandbox` - `sandbox.excludedCommands`
 - `write-blocked` - `sandbox.filesystem.denyWrite`
 - `rejected` - considered, deliberately not added
+- `true`, `false` - the value of a sandbox setting
 
 **Where**
 
@@ -18,7 +19,14 @@ Records why each Claude Code permission or sandbox rule was chosen or rejected.
 
 Commands are shown without their `Bash(...)` wrapper, and file rules without `Read(...)` or `Edit(...)`. `not recorded` means no reason was written down when the rule was added.
 
-When a rule changes, update its row. Git history keeps the older choices. `tests/permission-choices.test.mjs` fails if a rule in a settings file is missing here, but it can't tell whether a row is right.
+When a rule changes, update its row. Git history keeps the older choices. `tests/permission-choices.test.mjs` fails if a rule or sandbox setting in a settings file has no row with its choice here. It can't tell whether the reason or the Where cell is right.
+
+## Sandbox
+
+| Rule | Choice | Where | Reason |
+|---|---|---|---|
+| `sandbox.enabled`, `sandbox.failIfUnavailable` | `true` | template, repo | not recorded |
+| `sandbox.allowUnsandboxedCommands` | `false` | template, repo | not recorded |
 
 ## git
 
@@ -26,7 +34,8 @@ When a rule changes, update its row. Git history keeps the older choices. `tests
 |---|---|---|---|
 | `git status`, `git status *` | allow | global | `status` rejected `--output` in a test. Claude Code already runs read-only git unprompted, so this mostly states intent |
 | `git diff`, `git log` | allow | global | Exact commands, so no flag can be added |
-| `git fetch origin -- main` | allow | global | Exact command that `/digikit:pr` runs |
+| `git fetch origin -- main` | allow | global | Exact command that `/digikit:pr` runs. Kept for automation with a known low risk: `origin` comes from the current folder's git config, which can name a program for fetch to run |
+| `git branch --show-current`, `git rev-parse *` | rejected | - | Removed in `679277c`: Claude Code already runs read-only git unprompted |
 | `git diff *` | rejected | - | `--output` writes files, `--no-index` prints files outside the repo |
 | `git diff*` | rejected | - | Also matches `git difftool`, which runs programs |
 | `git log *` | rejected | - | `--output` with `--format` writes chosen text to a file |
@@ -75,5 +84,5 @@ When a rule changes, update its row. Git history keeps the older choices. `tests
 
 | Rule | Choice | Where | Reason |
 |---|---|---|---|
-| `rm -rf *`, `rm -fr *`, `rm -Rf *`, `rm -r -f *` | deny | all | Deletes without a way back |
+| `rm -rf *`, `rm -fr *`, `rm -Rf *`, `rm -r -f *` | deny | all | not recorded |
 | `curl *`, `wget *` | deny | all | not recorded |
