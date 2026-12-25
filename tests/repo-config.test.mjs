@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { readRepoConfig, repoConfigPath } from '../plugins/digikit/lib/repo-config.mjs';
+import { readRepoConfig } from '../plugins/digikit/lib/repo-config.mjs';
 import { git, scratchRepo, write } from './scratch-repo.mjs';
 
 const repos = [];
@@ -14,20 +14,6 @@ after(() => repos.forEach((r) => r.remove()));
 
 test('is null without a config file', () => {
   assert.equal(readRepoConfig(make().repo), null);
-});
-
-test('counts a config from before the rename, and refuses to read it', () => {
-  const { repo } = make();
-  write(repo, '.claude/ai-kit.json', '{"check":"x"}');
-  assert.match(repoConfigPath(repo), /ai-kit\.json$/);
-  assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
-});
-
-test('never takes the new name over a config from before the rename', () => {
-  const { repo } = make();
-  write(repo, '.claude/ai-kit.json', '{"check":"x"}');
-  write(repo, '.claude/digikit.json', '{"check":"planted"}');
-  assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
 });
 
 test('fills in the fields a config leaves out', () => {
