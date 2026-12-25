@@ -1,0 +1,3 @@
+# The files linked into $HOME: <path in this repo> <path under $HOME>. Neither may contain a space.
+claude/CLAUDE.md .claude/CLAUDE.md
+zsh/zshrc .zshrc

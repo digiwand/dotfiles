@@ -25,7 +25,7 @@ Pushing and creating the PR are left out of `allowed-tools` on purpose, so the u
 
    If the verdict is fix needed, stop before pushing: show the must-fixes and ask how to proceed. If the user says to go ahead anyway, record that in the verdict.
 5. **Push.** `git push -u origin HEAD`. Never `--force`, never `--no-verify`, never to `main`.
-6. **Pull request.** If `gh pr view` finds one for this branch, update its body with `gh pr edit`, keeping earlier `## Review` lines. Otherwise run `gh pr create --base <base>`, titled with the title argument or, if empty, the first commit subject. Write the body with the Write tool to a new file in a temp folder outside the repo, then pass its absolute path with `--body-file <path>`. Run the `gh` command on its own, with no heredoc, redirect, `cd` or chained command: any of these can keep it inside the sandbox, where it fails. The body:
+6. **Pull request.** If `gh pr view` finds one for this branch, update its body with `gh pr edit`, keeping earlier `## Review` lines. Otherwise run `gh pr create --base <base>`, titled with the title argument or, if empty, one line that summarizes the whole branch, in the same convention as its commits and at most 72 characters. Write the body with the Write tool to a new file in a temp folder outside the repo, then pass its absolute path with `--body-file <path>`. Run the `gh` command on its own, with no heredoc, redirect, `cd` or chained command: any of these can keep it inside the sandbox, where it fails. The body:
 
    ```markdown
    ## Summary

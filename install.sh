@@ -3,6 +3,8 @@
 set -euo pipefail
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$DOTFILES_ROOT/scripts/each-home-link.sh"
 
 link_file() {
   local src="$1"
@@ -76,13 +78,17 @@ configure_git() {
   echo "CONFIGURED shared Git defaults in $gitconfig"
 }
 
+link_home_file() {
+  link_file "$DOTFILES_ROOT/$1" "$HOME/$2" "$FORCE"
+}
+
 FORCE=0
 for arg in "$@"; do
   case "$arg" in
     --force|-f) FORCE=1 ;;
     --help|-h)
       echo "Usage: ./install.sh [--force]"
-      echo "  Symlinks zsh/claude configs, merges Claude permission rules and configures Git defaults globally."
+      echo "  Symlinks the files in home-links, merges Claude permission rules and configures Git defaults globally."
       echo "  Set user.name and user.email with git config --global."
       exit 0
       ;;
@@ -91,11 +97,8 @@ done
 
 echo "Installing from $DOTFILES_ROOT"
 
-link_file "$DOTFILES_ROOT/zsh/zshrc" "$HOME/.zshrc" "$FORCE"
+each_home_link "$DOTFILES_ROOT" link_home_file
 configure_git
-
-mkdir -p "$HOME/.claude"
-link_file "$DOTFILES_ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" "$FORCE"
 
 # Settings stay local; the tracked base rules are added to them, never linked over them.
 node "$DOTFILES_ROOT/claude/merge-settings.mjs" \

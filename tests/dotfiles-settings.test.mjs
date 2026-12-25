@@ -26,13 +26,24 @@ test('keeps every rule the template gives an adopted repo', () => {
 });
 
 test('protects every file install.sh links or runs', () => {
-  const used = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
-  assert.ok(used.length > 0);
+  const linked = read('home-links')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/)[0]);
+  assert.ok(linked.length > 0);
+  const named = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
+  const used = [...named, ...linked];
   // git/gitconfig is only compared against, to remove a link an earlier version made.
   for (const file of used.filter((path) => path !== 'git/gitconfig')) assert.ok(isProtected(file), file);
 });
 
 test('protects what the shell or the person runs from the checkout', () => {
-  for (const file of ['install.sh', 'scripts/digikit-adopt', 'template/.githooks/pre-push', 'uninstall.sh', 'zsh/zshrc'])
+  for (const file of ['install.sh', 'scripts/dotfiles-doctor.mjs', 'scripts/digikit-adopt', 'template/.githooks/pre-push', 'uninstall.sh', 'zsh/zshrc'])
     assert.ok(isProtected(file), file);
+});
+
+test('keeps everything the doctor imports inside scripts/', () => {
+  for (const file of ['scripts/dotfiles-doctor.mjs', 'scripts/find-stale-installs.mjs'])
+    for (const [, path] of read(file).matchAll(/from '(\.[^']*)'/g)) assert.match(path, /^\.\/[^/]+$/, `${file}: ${path}`);
 });

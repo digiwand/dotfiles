@@ -30,6 +30,8 @@ Open only what the task needs.
 | The `.env` guard | `plugins/digikit/hooks/block-env.mjs` |
 | `/digikit:feature`, `/digikit:pr`, agents | `plugins/digikit/skills/`, `plugins/digikit/agents/` |
 | Adopting a repo | `scripts/digikit-adopt`, `template/`, `plugins/digikit/README.md` |
+| What gets linked into `$HOME` | `home-links` |
+| Stale links, hooks or plugin | `scripts/dotfiles-doctor.mjs` |
 | Permission and sandbox rules | `claude/guides/permission-choices.md` |
 | Protecting `main` | `git/docs/protect-main.md` |
 | Claude API key setup | `claude/guides/anthropic-key-helper-script.md` |
@@ -43,6 +45,7 @@ Open only what the task needs.
 - `template/.githooks/pre-push` and `template/.github/workflows/protect-main.yml` are copies of this repo's own, and the template's deny and ask rules include those in `claude/settings.base.json`. A test keeps them in step.
 - `plugins/digikit/hooks` must fail closed where they guard: exit 2 blocks, any other code lets the tool run.
 - Git config is not symlinked. `configure_git` in `install.sh` writes defaults and aliases into the real `~/.gitconfig` with `git config --global --replace-all`. Add git aliases there; never put identity in the repo.
-- A new symlinked file needs a `link_file` call in `install.sh` and a matching `unlink_if_ours` call in `uninstall.sh`.
+- A new symlinked file goes in `home-links`, which `install.sh`, `uninstall.sh` and the doctor read.
+- Push with `git push origin HEAD`. A bare `git push` doesn't match the sandbox exclusion, so it has no network and fails.
 - `claude/settings.base.json` is merged into `~/.claude/settings.json` by `claude/merge-settings.mjs`: additive only, never linked or overwritten. Keep tokens out of it.
 - A change to a permission or sandbox rule updates `claude/guides/permission-choices.md` in the same change.
