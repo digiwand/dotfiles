@@ -1,0 +1,4 @@
+{
+  "agentCommands": [],
+  "check": "node --test 'tests/**/*.test.mjs'"
+}

@@ -6,8 +6,7 @@
 
 # Local Claude overrides (may contain tokens / machine preferences)
 claude/settings.json
-.claude/
-!template/.claude/
+**/.claude/settings.local.json
 
 # Local env overrides
 .env
