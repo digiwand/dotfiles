@@ -20,7 +20,7 @@
     }
   },
   "enabledPlugins": {
-    "ai-kit@digiwand-dotfiles": true
+    "digikit@digiwand-dotfiles": true
   },
   "sandbox": {
     "enabled": true,
@@ -35,8 +35,8 @@
       "denyWrite": [
         "./.githooks",
         "./.github",
-        "~/.local/share/ai-kit",
-        "./.claude/ai-kit.json"
+        "~/.local/share/digikit",
+        "./.claude/digikit.json"
       ]
     }
   },
@@ -57,7 +57,7 @@
       "Edit(**/.claude/skills/**)",
       "Edit(**/.githooks/**)",
       "Edit(**/.github/**)",
-      "Edit(**/.claude/ai-kit.json)",
+      "Edit(**/.claude/digikit.json)",
       "Edit(**/vite.config.ts)",
       "Edit(**/vitest.config.ts)"
     ],

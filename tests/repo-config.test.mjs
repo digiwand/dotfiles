@@ -1,8 +1,8 @@
-// Tests plugins/ai-kit/lib/repo-config.mjs.
+// Tests plugins/digikit/lib/repo-config.mjs.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { readRepoConfig } from '../plugins/ai-kit/lib/repo-config.mjs';
+import { readRepoConfig, repoConfigPath } from '../plugins/digikit/lib/repo-config.mjs';
 import { git, scratchRepo, write } from './scratch-repo.mjs';
 
 const repos = [];
@@ -16,6 +16,20 @@ test('is null without a config file', () => {
   assert.equal(readRepoConfig(make().repo), null);
 });
 
+test('counts a config from before the rename, and refuses to read it', () => {
+  const { repo } = make();
+  write(repo, '.claude/ai-kit.json', '{"check":"x"}');
+  assert.match(repoConfigPath(repo), /ai-kit\.json$/);
+  assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
+});
+
+test('never takes the new name over a config from before the rename', () => {
+  const { repo } = make();
+  write(repo, '.claude/ai-kit.json', '{"check":"x"}');
+  write(repo, '.claude/digikit.json', '{"check":"planted"}');
+  assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
+});
+
 test('fills in the fields a config leaves out', () => {
   assert.deepEqual(readRepoConfig(make({ check: 'x' }).repo), { agentCommands: [], check: 'x', setup: null });
 });
@@ -24,7 +38,7 @@ test("reads the main checkout's file from a worktree that changed its own", () =
   const { repo, dir } = make({ check: 'trusted' });
   const unit = join(dir, 'unit');
   git(repo, 'worktree', 'add', '-q', unit, '-b', 'unit');
-  write(unit, '.claude/ai-kit.json', '{"check":"widened","agentCommands":["sh"]}');
+  write(unit, '.claude/digikit.json', '{"check":"widened","agentCommands":["sh"]}');
   assert.equal(readRepoConfig(unit).check, 'trusted');
 });
 
@@ -32,7 +46,7 @@ test('finds the config of a submodule or a separate git dir', () => {
   const { dir } = make();
   const separate = join(dir, 'separate');
   git(dir, 'init', '-q', `--separate-git-dir=${join(dir, 'elsewhere.git')}`, separate);
-  write(separate, '.claude/ai-kit.json', '{"check":"x"}');
+  write(separate, '.claude/digikit.json', '{"check":"x"}');
   assert.equal(readRepoConfig(separate).check, 'x');
 
   const { repo } = make();

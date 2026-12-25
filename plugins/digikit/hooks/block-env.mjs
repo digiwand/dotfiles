@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Refuses a command that names a secrets file.
 //
-// PreToolUse (Bash), in repos with .claude/ai-kit.json. A deny rule on the Read tool doesn't stop `cat .env` or
+// PreToolUse (Bash), in repos with .claude/digikit.json. A deny rule on the Read tool doesn't stop `cat .env` or
 // `git show :.env`, and permission patterns can't list every program that reads a file. .env.example stays readable.
 // A backstop, not a sandbox: a glob like `.en?` or a script can still reach the file.
 const fail = (error) => {

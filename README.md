@@ -32,21 +32,21 @@ chsh -s /bin/zsh
 `install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` (it is backed up first).
 `./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
-## ai-kit: the Claude workflow for other repos
+## digikit: the Claude workflow for other repos
 
-The `ai-kit` plugin adds a secrets guard, a check that runs when a turn changed code, `/ai-kit:feature` and `/ai-kit:pr`. The hooks need Node, whatever the project's language.
+The `digikit` plugin adds a secrets guard, a check that runs when a turn changed code, `/digikit:feature` and `/digikit:pr`. The hooks need Node, whatever the project's language.
 
 **Adopt** it in a repo:
 
 ```shell
-ai-kit-adopt ~/git/my-repo    # copies template/, merges settings, installs the plugin
+digikit-adopt ~/git/my-repo    # copies template/, merges settings, installs the plugin
 ```
 
-The git hooks run from a copy in `~/.local/share/ai-kit/githooks`, so checking out a branch can't replace them. Run `ai-kit-adopt` again in each new clone, and to pick up changed hooks.
+The git hooks run from a copy in `~/.local/share/digikit/githooks`, so checking out a branch can't replace them. Run `digikit-adopt` again in each new clone, and to pick up changed hooks.
 
-Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so `ai-kit-adopt` copies your `user.name` and `user.email` into the repo's config. Check the address it prints.
+Claude sessions in adopted repos ignore your global git config, which the sandbox can't read, so `digikit-adopt` copies your `user.name` and `user.email` into the repo's config. Check the address it prints.
 
-An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` if it has none, plus a `typecheck` script if it uses TypeScript without one. Check them, or set them yourself, then commit:
+An npm repo with a lockfile gets its commands filled into `.claude/digikit.json` if it has none, plus a `typecheck` script if it uses TypeScript without one. Check them, or set them yourself, then commit:
 
 ```json
 {
@@ -58,14 +58,14 @@ An npm repo with a lockfile gets its commands filled into `.claude/ai-kit.json` 
 
 `agentCommands` are exact word prefixes an implementer may run besides git, npm, node and file tools, so list `setup` and `check` there too.
 
-The plugin is installed for that project only, never for your user: its hooks run the command a repo declares. If `ai-kit-adopt` couldn't install it, run this in the repo:
+The plugin is installed for that project only, never for your user: its hooks run the command a repo declares. If `digikit-adopt` couldn't install it, run this in the repo:
 
 ```shell
 claude plugin marketplace add digiwand/dotfiles --scope project
-claude plugin install ai-kit@digiwand-dotfiles --scope project
+claude plugin install digikit@digiwand-dotfiles --scope project
 ```
 
-**Update** with `claude plugin update ai-kit@digiwand-dotfiles --scope project`.
+**Update** with `claude plugin update digikit@digiwand-dotfiles --scope project`.
 
 ### Known risks
 
@@ -79,7 +79,9 @@ The sandbox and guards prevent mistakes. They don't contain a hostile or prompt-
 
 Repos adopted before `gh *` was narrowed to `gh pr *` keep the old entry, since adopting only adds settings. In each, remove `"gh *"` from `sandbox.excludedCommands` in `.claude/settings.json`, and copy over `template/.github/workflows/protect-main.yml`.
 
-Repos adopted before `./.github` was added to `sandbox.filesystem.denyWrite` need it added by hand. With it, a sandboxed `git switch`, `pull`, `merge` or `rebase` that changes `.github` fails, so run those in your own terminal.
+Running `digikit-adopt` again adds `./.github` to `sandbox.filesystem.denyWrite` in repos adopted without it. With it, a sandboxed `git switch`, `pull`, `merge` or `rebase` that changes `.github` fails, so run those in your own terminal.
+
+**Coming from `ai-kit`** (the plugin's old name): run `digikit-adopt` on the repo. It renames `.claude/ai-kit.json`, moves the hooks and installs `digikit`. Then remove the `ai-kit` entries from `.claude/settings.json`, and commit.
 
 ## Layout
 
@@ -87,9 +89,9 @@ Repos adopted before `./.github` was added to `sandbox.filesystem.denyWrite` nee
 dotfiles/
   claude/       # Claude Code scaffolds and guides
   git/docs/     # git and GitHub guides (protect-main.md)
-  plugins/      # the ai-kit Claude plugin
-  scripts/      # optional PATH utilities (ai-kit-adopt)
-  template/     # files a repo gets from ai-kit-adopt
+  plugins/      # the digikit Claude plugin
+  scripts/      # optional PATH utilities (digikit-adopt)
+  template/     # files a repo gets from digikit-adopt
   tests/        # node --test 'tests/**/*.test.mjs'
   zsh/          # zshrc, env, aliases, Oh My Zsh theme
   install.sh    # symlinks into $HOME

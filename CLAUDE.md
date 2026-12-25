@@ -20,7 +20,7 @@ zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
 - Never push to main. Work on a branch and open a pull request. The `.githooks/pre-push` hook blocks it once a clone runs `git config core.hooksPath .githooks`; the protect-main workflow reverts direct pushes (see `git/docs/protect-main.md`).
 - `claude/CLAUDE.md` is symlinked to `~/.claude/CLAUDE.md`: it is the user's global instructions for every project. Editing it changes agent behavior everywhere. This root file is repo-only.
 - `template/.githooks/pre-push` and `template/.github/workflows/protect-main.yml` are copies of this repo's own, and the template's deny and ask rules include those in `claude/settings.base.json`. A test keeps them in step.
-- `plugins/ai-kit/hooks` must fail closed where they guard: exit 2 blocks, any other code lets the tool run.
+- `plugins/digikit/hooks` must fail closed where they guard: exit 2 blocks, any other code lets the tool run.
 - Git config is not symlinked. `configure_git` in `install.sh` writes defaults and aliases into the real `~/.gitconfig` with `git config --global --replace-all`. Add git aliases there; never put identity in the repo.
 - A new symlinked file needs a `link_file` call in `install.sh` and a matching `unlink_if_ours` call in `uninstall.sh`.
 - `claude/settings.base.json` is merged into `~/.claude/settings.json` by `claude/merge-settings.mjs`: additive only, never linked or overwritten. Keep tokens out of it.

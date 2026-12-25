@@ -8,7 +8,7 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { git, gitEnv, scratchRepo, write } from './scratch-repo.mjs';
 
-const plugin = fileURLToPath(new URL('../plugins/ai-kit', import.meta.url));
+const plugin = fileURLToPath(new URL('../plugins/digikit', import.meta.url));
 const cleanups = [];
 after(() => cleanups.forEach((clean) => clean()));
 const make = (config) => {
@@ -56,7 +56,7 @@ describe('block-env', () => {
   });
 
   test('blocks when its own code fails to load', () => {
-    const broken = mkdtempSync(join(tmpdir(), 'ai-kit-broken-'));
+    const broken = mkdtempSync(join(tmpdir(), 'digikit-broken-'));
     cleanups.push(() => rmSync(broken, { recursive: true, force: true }));
     mkdirSync(join(broken, 'lib'));
     cpSync(join(plugin, 'hooks'), join(broken, 'hooks'), { recursive: true });
@@ -70,7 +70,7 @@ describe('guard-implementer', () => {
   const repo = make({ agentCommands: ['pytest'] });
   const unit = join(repo, '..', 'unit');
   git(repo, 'worktree', 'add', '-q', unit, '-b', 'unit');
-  const bash = (command, cwd, agent_type = 'ai-kit:implementer') =>
+  const bash = (command, cwd, agent_type = 'digikit:implementer') =>
     hook('guard-implementer.mjs', { agent_type, cwd, tool_input: { command } }).status;
 
   test('guards an implementer in its worktree', () => {
@@ -80,7 +80,7 @@ describe('guard-implementer', () => {
   });
 
   test('ignores every other agent and the main thread', () => {
-    assert.equal(bash('git push', repo, 'ai-kit:reviewer'), 0);
+    assert.equal(bash('git push', repo, 'digikit:reviewer'), 0);
     assert.equal(bash('git push', repo, null), 0);
     assert.equal(hook('guard-implementer.mjs', { cwd: repo, tool_input: { command: 'git push' } }).status, 0);
   });
@@ -91,19 +91,19 @@ describe('guard-implementer', () => {
   });
 
   test('ignores a config the worktree widened', () => {
-    write(unit, '.claude/ai-kit.json', '{"agentCommands":["make"]}');
+    write(unit, '.claude/digikit.json', '{"agentCommands":["make"]}');
     assert.equal(bash('make', unit), 2);
   });
 
   test('blocks on input or config it cannot read', () => {
     assert.equal(hook('guard-implementer.mjs', 'not json').status, 2);
-    write(repo, '.claude/ai-kit.json', '{');
+    write(repo, '.claude/digikit.json', '{');
     assert.equal(bash('ls', unit), 2);
   });
 });
 
 describe('guard-reviewer', () => {
-  const bash = (command, agent_type = 'ai-kit:reviewer') =>
+  const bash = (command, agent_type = 'digikit:reviewer') =>
     hook('guard-reviewer.mjs', { agent_type, tool_input: { command } }).status;
 
   test('lets a reviewer read', () => {

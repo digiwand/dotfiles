@@ -1,11 +1,11 @@
-// Tests plugins/ai-kit/lib/shell-guard.mjs. Every bypass a review has found belongs in
+// Tests plugins/digikit/lib/shell-guard.mjs. Every bypass a review has found belongs in
 // the blocked lists below, so it stays fixed.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { check, parse } from '../plugins/ai-kit/lib/shell-guard.mjs';
+import { check, parse } from '../plugins/digikit/lib/shell-guard.mjs';
 
 // Implementers are checked against their worktree; /w/repo/.claude/worktrees/u stands in for one.
 const ROOT = '/w/repo/.claude/worktrees/u';

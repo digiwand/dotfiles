@@ -41,14 +41,14 @@ try {
   config = readRepoConfig(top);
 } catch (error) {
   if (event === 'UserPromptSubmit') process.exit(0); // Stop reports it
-  const message = `ai-kit can't run the check: ${error.message}`;
+  const message = `digikit can't run the check: ${error.message}`;
   if (input.stop_hook_active) tell(message);
   block(message);
 }
 if (!config?.check) process.exit(0);
 
 if (event === 'SubagentStop' && top === mainTop(top))
-  tell(`ai-kit: an implementer's hook ran in ${top}, not its worktree, so its code wasn't checked. Run the check there.`);
+  tell(`digikit: an implementer's hook ran in ${top}, not its worktree, so its code wasn't checked. Run the check there.`);
 
 const head = git(['rev-parse', 'HEAD'], top);
 
@@ -80,7 +80,7 @@ function fingerprint() {
   return hash.digest('hex');
 }
 
-const stateDir = join(commonDir(top), 'ai-kit', 'turns');
+const stateDir = join(commonDir(top), 'digikit', 'turns');
 mkdirSync(stateDir, { recursive: true });
 const stateFile = join(stateDir, `${createHash('sha256').update(top).digest('hex').slice(0, 16)}.json`);
 let state = {};

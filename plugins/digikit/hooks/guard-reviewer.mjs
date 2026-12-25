@@ -15,7 +15,7 @@ const { readHookInput } = await import('../lib/hook-input.mjs');
 const { checkReadOnly } = await import('../lib/shell-guard.mjs');
 
 const input = await readHookInput();
-if (input.agent_type !== 'ai-kit:reviewer') process.exit(0);
+if (input.agent_type !== 'digikit:reviewer') process.exit(0);
 const verdict = checkReadOnly(input.tool_input?.command);
 if (!verdict.ok) {
   process.stderr.write(

@@ -1,4 +1,4 @@
-// Tests scripts/ai-kit-adopt and the template it copies.
+// Tests scripts/digikit-adopt and the template it copies.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
@@ -11,22 +11,22 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const { repo, dir, remove } = scratchRepo();
 after(remove);
-write(repo, '.claude/ai-kit.json', '{"check":"mine"}');
+write(repo, '.claude/digikit.json', '{"check":"mine"}');
 // A scratch HOME, so adopting never writes to the real one.
 const home = join(dir, 'home');
-const hooksDir = join(home, '.local/share/ai-kit/githooks');
+const hooksDir = join(home, '.local/share/digikit/githooks');
 // A stand-in for the claude CLI, so tests never install anything.
 write(dir, 'bin/claude', '#!/bin/sh\necho "$*" >>"$HOME.claude-calls"\n');
 chmodSync(join(dir, 'bin/claude'), 0o755);
 const adoptEnv = { ...gitEnv, HOME: home, PATH: `${join(dir, 'bin')}:${process.env.PATH}` };
 const adopt = (target = repo) =>
-  spawnSync(join(root, 'scripts/ai-kit-adopt'), [target], { encoding: 'utf8', env: adoptEnv });
+  spawnSync(join(root, 'scripts/digikit-adopt'), [target], { encoding: 'utf8', env: adoptEnv });
 const first = adopt();
 
 test('copies the template, keeps existing files and lists them', () => {
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /SKIPPED \.claude\/ai-kit\.json/);
-  assert.equal(readFileSync(join(repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
+  assert.match(first.stdout, /SKIPPED \.claude\/digikit\.json/);
+  assert.equal(readFileSync(join(repo, '.claude/digikit.json'), 'utf8'), '{"check":"mine"}');
   assert.equal(readFileSync(join(repo, '.claude/settings.json'), 'utf8'), read('template/.claude/settings.json'));
   assert.equal(git(repo, 'config', 'core.hooksPath').stdout.trim(), hooksDir);
 });
@@ -80,7 +80,7 @@ test("keeps agent worktrees out of the repo's status", () => {
 });
 
 test('installs the plugin for the project', () => {
-  assert.match(readFileSync(`${home}.claude-calls`, 'utf8'), /^plugin install ai-kit@digiwand-dotfiles --scope project$/m);
+  assert.match(readFileSync(`${home}.claude-calls`, 'utf8'), /^plugin install digikit@digiwand-dotfiles --scope project$/m);
 });
 
 test('merges into existing settings and keeps the backup out of the tree', () => {
@@ -141,7 +141,7 @@ test('fills the check for an npm repo', () => {
   write(other.repo, 'package-lock.json', '{}');
   write(other.repo, 'tsconfig.json', '{}');
   assert.equal(adopt(other.repo).status, 0);
-  assert.deepEqual(JSON.parse(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8')), {
+  assert.deepEqual(JSON.parse(readFileSync(join(other.repo, '.claude/digikit.json'), 'utf8')), {
     agentCommands: [],
     check: 'npm run lint && npm run typecheck',
     setup: 'npm ci',
@@ -179,7 +179,7 @@ test('copies the identity into the repo and never lets git make one up', () => {
   after(other.remove);
   write(other.dir, 'gitconfig', '[user]\n\tname = Sam\n\temail = sam@example.com\n');
   const env = { ...adoptEnv, GIT_CONFIG_GLOBAL: join(other.dir, 'gitconfig') };
-  assert.equal(spawnSync(join(root, 'scripts/ai-kit-adopt'), [other.repo], { env }).status, 0);
+  assert.equal(spawnSync(join(root, 'scripts/digikit-adopt'), [other.repo], { env }).status, 0);
   const local = (key) => git(other.repo, 'config', '--local', '--get', key).stdout.trim();
   assert.equal(local('user.name'), 'Sam');
   assert.equal(local('user.email'), 'sam@example.com');
@@ -188,6 +188,33 @@ test('copies the identity into the repo and never lets git make one up', () => {
 
 test('warns when there is no identity to copy', () => {
   assert.match(first.stdout, /WARNING: no user\.email found/);
+});
+
+test('moves a repo adopted before the rename over, keeping its commands', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, '.claude/ai-kit.json', '{"check":"mine"}');
+  write(other.repo, '.claude/settings.json', '{"sandbox":{"filesystem":{"denyWrite":["./.githooks"]}}}');
+  git(other.repo, 'config', 'core.hooksPath', join(home, '.local/share/ai-kit/githooks'));
+  const result = adopt(other.repo);
+  assert.equal(result.status, 0);
+  assert.equal(existsSync(join(other.repo, '.claude/ai-kit.json')), false);
+  assert.equal(readFileSync(join(other.repo, '.claude/digikit.json'), 'utf8'), '{"check":"mine"}');
+  assert.equal(git(other.repo, 'config', '--get', 'core.hooksPath').stdout.trim(), hooksDir);
+  const { denyWrite } = JSON.parse(readFileSync(join(other.repo, '.claude/settings.json'), 'utf8')).sandbox.filesystem;
+  assert.ok(denyWrite.includes('./.claude/digikit.json'));
+  assert.ok(denyWrite.includes('./.github'));
+});
+
+test('leaves two configs for the person to sort out', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, '.claude/ai-kit.json', '{"check":"mine"}');
+  write(other.repo, '.claude/digikit.json', '{"check":"other"}');
+  const result = adopt(other.repo);
+  assert.equal(result.status, 0);
+  assert.equal(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
+  assert.match(result.stdout, /WARNING: \.claude\/ai-kit\.json is still there/);
 });
 
 test('refuses a folder that is not a checkout root', () => {
