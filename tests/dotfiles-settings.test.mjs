@@ -8,6 +8,23 @@ const { sandbox } = JSON.parse(read('.claude/settings.json'));
 const isProtected = (file) =>
   sandbox.filesystem.denyWrite.some((entry) => `./${file}` === entry || `./${file}`.startsWith(`${entry}/`));
 
+test('keeps every rule the template gives an adopted repo', () => {
+  const lists = (settings) => ({
+    allow: settings.permissions.allow ?? [],
+    ask: settings.permissions.ask,
+    deny: settings.permissions.deny,
+    denyWrite: settings.sandbox.filesystem.denyWrite,
+    excludedCommands: settings.sandbox.excludedCommands,
+  });
+  const own = lists(JSON.parse(read('.claude/settings.json')));
+  for (const [name, rules] of Object.entries(lists(JSON.parse(read('template/.claude/settings.json')))))
+    assert.deepEqual(
+      rules.filter((rule) => !own[name].includes(rule)),
+      [],
+      name,
+    );
+});
+
 test('protects every file install.sh links or runs', () => {
   const used = [...read('install.sh').matchAll(/\$DOTFILES_ROOT\/([\w./-]+)/g)].map((match) => match[1]);
   assert.ok(used.length > 0);

@@ -25,7 +25,8 @@ link_file() {
       echo "SKIP $dest (exists). Back it up or re-run with --force to replace with a symlink."
       return 0
     fi
-    local backup="${dest}.bak.$(date +%Y%m%d%H%M%S)"
+    local backup
+    backup="${dest}.bak.$(date +%Y%m%d%H%M%S)"
     mv "$dest" "$backup"
     echo "BACKED UP $dest -> $backup"
   fi

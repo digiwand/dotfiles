@@ -4,16 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-No build. CI runs the tests and shell checks on pull requests and pushes to main, alongside the protect-main workflow. Test, install/uninstall and check shell changes by hand:
+No build. One command checks everything, here and in CI: tests, shell syntax and ShellCheck (skipped locally if not installed).
 
 ```bash
 node --test 'tests/**/*.test.mjs'
 ./install.sh [--force]   # --force backs up and replaces existing files
 ./uninstall.sh           # removes only symlinks pointing into this repo
-bash -n install.sh uninstall.sh scripts/git-stash-drop-at
-shellcheck install.sh uninstall.sh scripts/git-stash-drop-at   # if installed: brew install shellcheck
-zsh -n zsh/zshrc zsh/env.zsh zsh/aliases.zsh
 ```
+
+A new shell script goes in the lists in `tests/shell-syntax.test.mjs`.
 
 ## Non-obvious rules
 
