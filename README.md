@@ -30,6 +30,11 @@ chsh -s /bin/zsh
 ```
 
 `install.sh` configures the shared Git defaults and aliases with `git config --global`. Use `./install.sh --force` only when you intend to replace an existing `~/.zshrc` or `~/.claude/CLAUDE.md`: a file is backed up first, a link pointing elsewhere is removed.
+
+**`install.sh` turns off Claude Code's telemetry and error reporting.** It adds `DISABLE_TELEMETRY=1` and `DISABLE_ERROR_REPORTING=1`, from [`claude/settings.base.json`](claude/settings.base.json), to the `env` block of `~/.claude/settings.json`, which applies to every project.
+
+- **You also lose:** features that need feature flags, such as `/ship`, `/steward`, channels and the advisor tool ([full list](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching)). Remote Control still works on Claude Code 2.1.283 or later, unless your organization requires Trusted Devices.
+- **To undo:** delete the two variables from both files. If you leave them in the base file, the next `install.sh` adds them back.
 `./uninstall.sh` removes symlinks that point into this repo and leaves global Git settings and local settings alone.
 
 To find installed copies that fell behind this repo (links, git hooks, the plugin), run `dotfiles-doctor.mjs`. It changes nothing and prints the command that fixes each one. Fetch first, so it knows the latest plugin. Once this repo is adopted (`digikit-adopt .`), it also runs by itself after you merge or fast-forward pull into `main` a change to `home-links`, `plugins/` or `template/`, though not when Claude does.
