@@ -24,6 +24,8 @@ The hook stops mistakes early. The workflow is the backstop: it reverts `main` a
 
 Do steps 1 and 3 once per repo, and step 2 in every clone.
 
+With [digikit](../../plugins/digikit/README.md#adopt), `digikit-adopt` adds the workflow and hook of step 1 and does step 2 (run it in each clone; its hooks run from a copy outside the repo, not from `.githooks`). You still add the agent rule, merge, and do step 3.
+
 ### 1. Add the workflow, hook, and agent rule
 
 In one PR, add:
