@@ -479,8 +479,10 @@ describe('check: commit messages and npm option values', () => {
 describe('check: copies, moves and git paths in a real worktree', () => {
   // These rules look at the filesystem (is a source a file, is a path a folder), so they need one.
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'guard-root-')));
-  // Under /tmp, which TEMP_ROOTS lists by its real path too; tmpdir()'s real path (/private/var/…) isn't listed.
-  const outside = realpathSync(mkdtempSync('/tmp/guard-src-'));
+  // Under /tmp, which TEMP_ROOTS lists by its real path too; a tmpdir() in /private/var isn't listed that way. A
+  // tmpdir() already under /tmp is used as is, since a sandbox may allow writes only there.
+  const tempBase = /^\/(private\/)?tmp(\/|$)/.test(realpathSync(tmpdir())) ? tmpdir() : '/tmp';
+  const outside = realpathSync(mkdtempSync(join(tempBase, 'guard-src-')));
   after(() => [root, outside].forEach((dir) => rmSync(dir, { recursive: true, force: true })));
   mkdirSync(join(root, 'widgets', 'src'), { recursive: true });
   mkdirSync(join(root, 'scripts'));
