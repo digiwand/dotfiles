@@ -164,6 +164,16 @@ test('does not write through a linked package.json', () => {
   assert.equal(readFileSync(join(other.dir, 'outside.json'), 'utf8'), linked);
 });
 
+test('says when ESLint would lint the agent worktrees', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, 'eslint.config.mjs', 'export default [];');
+  const warning = /add "\.claude\/worktrees\/\*\*" to the ignores in eslint\.config\.mjs/;
+  assert.match(adopt(other.repo).stdout, warning);
+  write(other.repo, 'eslint.config.mjs', "export default [{ ignores: ['.claude/worktrees/**'] }];");
+  assert.doesNotMatch(adopt(other.repo).stdout, warning);
+});
+
 test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(adopt(join(repo, '.claude')).status, 0);
 });

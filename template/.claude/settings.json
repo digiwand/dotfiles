@@ -47,7 +47,7 @@
       "Bash(npm uninstall*)",
       "Edit(**/package.json)",
       "Edit(**/package-lock.json)",
-      "Edit(**/eslint.config.js)",
+      "Edit(**/eslint.config.*)",
       "Edit(**/tsconfig*.json)",
       "Edit(**/scripts/**)",
       "Edit(**/.claude/settings.json)",
