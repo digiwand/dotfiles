@@ -60,9 +60,9 @@ while IFS= read -r -d '' hook; do
   cmp -s "$hook" "$TEMPLATE/.githooks/${hook#"$repo"/.githooks/}" || foreign+=("${hook#"$repo"/}")
 done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
 
-# $repo/.githooks is what earlier versions set. It's only replaced when that turns none of the repo's hooks off.
+# The repo's .githooks, by either path, is what earlier versions or a hand setup use. It's only replaced when that turns none of the repo's hooks off.
 if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
-  [[ "$hooks_path" == "$repo/.githooks" && ${#foreign[@]} -eq 0 ]]; then
+  [[ ("$hooks_path" == .githooks || "$hooks_path" == "$repo/.githooks") && ${#foreign[@]} -eq 0 ]]; then
   mkdir -p "$hooks_dir"
   cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
   git -C "$repo" config core.hooksPath "$hooks_dir"
