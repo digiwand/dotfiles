@@ -5,16 +5,6 @@ set -euo pipefail
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE="$(cd "$SCRIPTS/../template" && pwd)"
 
-if [[ $# -ne 1 || "$1" == -* ]]; then
-  echo "Usage: digikit-adopt <repo>" >&2
-  exit 2
-fi
-repo="$(cd "$1" && pwd -P)"
-if [[ "$(git -C "$repo" rev-parse --show-toplevel)" != "$repo" ]]; then
-  echo "ERROR $repo is not the root of a git checkout" >&2
-  exit 1
-fi
-
 # A linked folder could point outside the repo, so nothing is created through one.
 has_linked_parent() {
   local parent="$1"
@@ -25,110 +15,133 @@ has_linked_parent() {
   return 1
 }
 
-skipped=()
-while IFS= read -r -d '' src; do
-  rel="${src#"$TEMPLATE"/}"
-  dest="$repo/$rel"
-  if has_linked_parent "$rel"; then
-    echo "WARNING: $rel has a symlinked folder, so it wasn't added"
-    continue
-  fi
-  if [[ -e "$dest" || -L "$dest" ]]; then
-    skipped+=("$rel")
-    continue
-  fi
-  mkdir -p "$(dirname "$dest")"
-  cp -p "$src" "$dest"
-  echo "ADDED $rel"
-  if git -C "$repo" check-ignore -q "$rel"; then
-    echo "WARNING: git ignores $rel, so it won't be committed"
-  fi
-done < <(find "$TEMPLATE" -type f ! -name .DS_Store -print0)
+# Adds the template files the repo doesn't have.
+copy_template() {
+  local src rel dest skipped=()
+  while IFS= read -r -d '' src; do
+    rel="${src#"$TEMPLATE"/}"
+    dest="$repo/$rel"
+    if has_linked_parent "$rel"; then
+      echo "WARNING: $rel has a symlinked folder, so it wasn't added"
+      continue
+    fi
+    if [[ -e "$dest" || -L "$dest" ]]; then
+      skipped+=("$rel")
+      continue
+    fi
+    mkdir -p "$(dirname "$dest")"
+    cp -p "$src" "$dest"
+    echo "ADDED $rel"
+    if git -C "$repo" check-ignore -q "$rel"; then
+      echo "WARNING: git ignores $rel, so it won't be committed"
+    fi
+  done < <(find "$TEMPLATE" -type f ! -name .DS_Store -print0)
 
-for rel in "${skipped[@]+"${skipped[@]}"}"; do
-  echo "SKIPPED $rel (exists; compare with $TEMPLATE/$rel)"
-done
+  for rel in "${skipped[@]+"${skipped[@]}"}"; do
+    echo "SKIPPED $rel (exists; compare with $TEMPLATE/$rel)"
+  done
+}
 
 # The hooks git runs are copied out of the repo, where neither a checked out branch nor a sandboxed command
 # can replace them. A path inside .git/ wouldn't do: a session in a linked worktree may write there.
-hooks_dir="$HOME/.local/share/digikit/githooks"
-hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
+install_git_hooks() {
+  local hooks_dir="$HOME/.local/share/digikit/githooks"
+  local hooks_path hook foreign=()
+  hooks_path="$(git -C "$repo" config --get core.hooksPath || true)"
 
-# Hooks already in the repo may be anyone's, so they're never copied.
-foreign=()
-while IFS= read -r -d '' hook; do
-  cmp -s "$hook" "$TEMPLATE/.githooks/${hook#"$repo"/.githooks/}" || foreign+=("${hook#"$repo"/}")
-done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
+  # Hooks already in the repo may be anyone's, so they're never copied.
+  while IFS= read -r -d '' hook; do
+    cmp -s "$hook" "$TEMPLATE/.githooks/${hook#"$repo"/.githooks/}" || foreign+=("${hook#"$repo"/}")
+  done < <(find "$repo/.githooks" ! -type d ! -name .DS_Store -print0)
 
-# The repo's .githooks, by either path, is what earlier versions or a hand setup use. It's only replaced when that turns none of the repo's hooks off.
-if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
-  [[ ("$hooks_path" == .githooks || "$hooks_path" == "$repo/.githooks") && ${#foreign[@]} -eq 0 ]]; then
-  mkdir -p "$hooks_dir"
-  cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
-  git -C "$repo" config core.hooksPath "$hooks_dir"
-  echo "SET core.hooksPath to $hooks_dir"
-  if [[ ${#foreign[@]} -gt 0 ]]; then
-    echo "WARNING: these hooks in the repo aren't the template's, so they don't run:"
-    printf '  %s\n' "${foreign[@]}"
-  fi
-else
-  echo "WARNING: core.hooksPath is $hooks_path, left as is; digikit's hooks are off"
-fi
-
-# A linked settings file or .claude folder could point outside the repo, so neither is written through.
-settings="$repo/.claude/settings.json"
-if [[ -L "$repo/.claude" || -L "$settings" || -L "$repo/.claude/digikit.json" ]]; then
-  echo "WARNING: .claude has a symlink, so settings, check and plugin were left alone"
-else
-  if merged="$(node "$SCRIPTS/../claude/merge-settings.mjs" "$TEMPLATE/.claude/settings.json" "$settings")"; then
-    echo "$merged"
-    # The backup goes in the git directory so it can't be committed by accident.
-    backup="$(sed -n 's/^BACKED UP .* -> //p' <<<"$merged")"
-    if [[ -n "$backup" ]]; then
-      git_dir="$(git -C "$repo" rev-parse --absolute-git-dir)"
-      mv "$backup" "$git_dir/"
-      echo "MOVED the backup to $git_dir/${backup##*/}"
-      echo "Values you already had were kept; compare with $TEMPLATE/.claude/settings.json"
+  # The repo's .githooks, by either path, is what earlier versions or a hand setup use. It's only replaced when that
+  # turns none of the repo's hooks off.
+  if [[ -z "$hooks_path" || "$hooks_path" == "$hooks_dir" ]] ||
+    [[ ("$hooks_path" == .githooks || "$hooks_path" == "$repo/.githooks") && ${#foreign[@]} -eq 0 ]]; then
+    mkdir -p "$hooks_dir"
+    cp -p "$TEMPLATE/.githooks/"* "$hooks_dir/"
+    git -C "$repo" config core.hooksPath "$hooks_dir"
+    echo "SET core.hooksPath to $hooks_dir"
+    if [[ ${#foreign[@]} -gt 0 ]]; then
+      echo "WARNING: these hooks in the repo aren't the template's, so they don't run:"
+      printf '  %s\n' "${foreign[@]}"
     fi
   else
-    echo "WARNING: settings not merged; copy from $TEMPLATE/.claude/settings.json by hand"
+    echo "WARNING: core.hooksPath is $hooks_path, left as is; digikit's hooks are off"
   fi
-  node "$SCRIPTS/fill-digikit-check.mjs" "$repo" || echo "WARNING: .claude/digikit.json was left as is"
+}
 
-  install_plugin() (
-    cd "$repo"
-    # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
-    claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
-    claude plugin install digikit@digiwand-dotfiles --scope project </dev/null
-  )
-  if ! install_plugin; then
+merge_claude_settings() {
+  local merged backup git_dir
+  if ! merged="$(node "$SCRIPTS/../claude/merge-settings.mjs" "$TEMPLATE/.claude/settings.json" "$repo/.claude/settings.json")"; then
+    echo "WARNING: settings not merged; copy from $TEMPLATE/.claude/settings.json by hand"
+    return 0
+  fi
+  echo "$merged"
+  # The backup goes in the git directory so it can't be committed by accident.
+  backup="$(sed -n 's/^BACKED UP .* -> //p' <<<"$merged")"
+  if [[ -n "$backup" ]]; then
+    git_dir="$(git -C "$repo" rev-parse --absolute-git-dir)"
+    mv "$backup" "$git_dir/"
+    echo "MOVED the backup to $git_dir/${backup##*/}"
+    echo "Values you already had were kept; compare with $TEMPLATE/.claude/settings.json"
+  fi
+}
+
+run_plugin_install() (
+  cd "$repo"
+  # Adding fails harmlessly if the marketplace is already there; the install result is what counts.
+  claude plugin marketplace add digiwand/dotfiles --scope project </dev/null || true
+  claude plugin install digikit@digiwand-dotfiles --scope project </dev/null
+)
+
+install_plugin() {
+  if ! run_plugin_install; then
     echo "WARNING: plugin not installed. In the repo, run:"
     echo "  claude plugin marketplace add digiwand/dotfiles --scope project"
     echo "  claude plugin install digikit@digiwand-dotfiles --scope project"
   fi
-fi
+}
+
+# A linked settings file or .claude folder could point outside the repo, so neither is written through.
+set_up_claude() {
+  if [[ -L "$repo/.claude" || -L "$repo/.claude/settings.json" || -L "$repo/.claude/digikit.json" ]]; then
+    echo "WARNING: .claude has a symlink, so settings, check and plugin were left alone"
+    return 0
+  fi
+  merge_claude_settings
+  node "$SCRIPTS/fill-digikit-check.mjs" "$repo" || echo "WARNING: .claude/digikit.json was left as is"
+  install_plugin
+}
 
 # Agents work in .claude/worktrees/, so a linter that walks the whole repo would fail on their unfinished code.
-for config in "$repo"/eslint.config.*; do
-  if [[ -f "$config" ]] && ! grep -qF '.claude' "$config"; then
-    echo "WARNING: add \".claude/worktrees/**\" to the ignores in ${config##*/}"
-  fi
-done
+warn_if_eslint_lints_worktrees() {
+  local config
+  for config in "$repo"/eslint.config.*; do
+    if [[ -f "$config" ]] && ! grep -qF '.claude' "$config"; then
+      echo "WARNING: add \".claude/worktrees/**\" to the ignores in ${config##*/}"
+    fi
+  done
+}
 
 # Claude's sandboxed git can't read the global config, so the identity has to be in the repo's own. Without it git
 # makes an address up from the machine's name; useConfigOnly has it refuse to commit instead.
-git -C "$repo" config user.useConfigOnly true
-for key in user.name user.email; do
-  value="$(git -C "$repo" config --get "$key" || true)"
-  if [[ -z "$value" ]]; then
-    echo "WARNING: no $key found. In the repo, run: git config $key \"...\""
-  else
-    git -C "$repo" config --local "$key" "$value"
-    echo "SET $key for this repo to $value"
-  fi
-done
+copy_git_identity() {
+  local key value
+  git -C "$repo" config user.useConfigOnly true
+  for key in user.name user.email; do
+    value="$(git -C "$repo" config --get "$key" || true)"
+    if [[ -z "$value" ]]; then
+      echo "WARNING: no $key found. In the repo, run: git config $key \"...\""
+    else
+      git -C "$repo" config --local "$key" "$value"
+      echo "SET $key for this repo to $value"
+    fi
+  done
+}
 
-cat <<'EOF2'
+print_next_steps() {
+  cat <<'EOF2'
 
 Next:
   1. Check "check" in .claude/digikit.json and run it once. If it's missing, nothing is checked when a turn ends.
@@ -137,3 +150,21 @@ Next:
 
 Run digikit-adopt again in each new clone, and to pick up changed hooks.
 EOF2
+}
+
+if [[ $# -ne 1 || "$1" == -* ]]; then
+  echo "Usage: digikit-adopt <repo>" >&2
+  exit 2
+fi
+repo="$(cd "$1" && pwd -P)"
+if [[ "$(git -C "$repo" rev-parse --show-toplevel)" != "$repo" ]]; then
+  echo "ERROR $repo is not the root of a git checkout" >&2
+  exit 1
+fi
+
+copy_template
+install_git_hooks
+set_up_claude
+warn_if_eslint_lints_worktrees
+copy_git_identity
+print_next_steps

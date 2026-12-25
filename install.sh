@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Installs this repo's config into $HOME.
 set -euo pipefail
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
