@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { mainTop } from './git-query.mjs';
 
-// The file's name before the plugin was renamed. It still marks a repo as set up, so the guards stay on.
+// The file's name before the plugin was renamed. It wins over the new name: a repo that hasn't migrated doesn't
+// protect the new one, so a sandboxed command could write it and have its check run outside the sandbox.
 const OLD_NAME = 'ai-kit.json';
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const FIELDS = {
@@ -18,7 +19,7 @@ const FIELDS = {
 /** The config file's path, or null when the repo has none. */
 export function repoConfigPath(cwd) {
   const top = mainTop(cwd);
-  const paths = top ? ['digikit.json', OLD_NAME].map((name) => join(top, '.claude', name)) : [];
+  const paths = top ? [OLD_NAME, 'digikit.json'].map((name) => join(top, '.claude', name)) : [];
   return paths.find((path) => existsSync(path)) ?? null;
 }
 

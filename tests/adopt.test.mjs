@@ -206,6 +206,17 @@ test('moves a repo adopted before the rename over, keeping its commands', () => 
   assert.ok(denyWrite.includes('./.github'));
 });
 
+test('leaves two configs for the person to sort out', () => {
+  const other = scratchRepo();
+  after(other.remove);
+  write(other.repo, '.claude/ai-kit.json', '{"check":"mine"}');
+  write(other.repo, '.claude/digikit.json', '{"check":"other"}');
+  const result = adopt(other.repo);
+  assert.equal(result.status, 0);
+  assert.equal(readFileSync(join(other.repo, '.claude/ai-kit.json'), 'utf8'), '{"check":"mine"}');
+  assert.match(result.stdout, /WARNING: \.claude\/ai-kit\.json is still there/);
+});
+
 test('refuses a folder that is not a checkout root', () => {
   assert.notEqual(adopt(join(repo, '.claude')).status, 0);
 });

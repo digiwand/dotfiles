@@ -33,6 +33,9 @@ if [[ ! -L "$repo/.claude" && -f "$old_config" && ! -L "$old_config" && ! -e "$n
   mv "$old_config" "$new_config"
   echo "RENAMED .claude/ai-kit.json to .claude/digikit.json"
 fi
+if [[ -e "$old_config" || -L "$old_config" ]]; then
+  echo "WARNING: .claude/ai-kit.json is still there, so the check is off. Review .claude/digikit.json, then delete it"
+fi
 
 skipped=()
 while IFS= read -r -d '' src; do

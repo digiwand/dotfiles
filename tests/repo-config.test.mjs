@@ -23,6 +23,13 @@ test('counts a config from before the rename, and refuses to read it', () => {
   assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
 });
 
+test('never takes the new name over a config from before the rename', () => {
+  const { repo } = make();
+  write(repo, '.claude/ai-kit.json', '{"check":"x"}');
+  write(repo, '.claude/digikit.json', '{"check":"planted"}');
+  assert.throws(() => readRepoConfig(repo), /run digikit-adopt/);
+});
+
 test('fills in the fields a config leaves out', () => {
   assert.deepEqual(readRepoConfig(make({ check: 'x' }).repo), { agentCommands: [], check: 'x', setup: null });
 });
