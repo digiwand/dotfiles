@@ -20,7 +20,7 @@ Pushing and creating the PR are left out of `allowed-tools` on purpose, so the u
 
    ```markdown
    ## Summary
-   <one sentence, then the smallest sketch that makes the point, if one helps>
+   <one sentence, then the smallest sketch that makes the point, if one helps: pseudocode, a call or file tree, a diff, or a Mermaid diagram>
 
    ## Changes
    - …
@@ -28,18 +28,24 @@ Pushing and creating the PR are left out of `allowed-tools` on purpose, so the u
    ## Why
    - …
 
+   ## Screenshots
+   <for UI changes only: the paths of the images to attach, one per line>
+
    ## Testing
    **Checks:** <the command and the commit it passed on>
+
+   **Verified by hand:**
+   - <what was done → its result>
 
    ## Risks
    **Door:** <two-way or one-way> · **Blast radius:** <a few words>
 
    **To verify:**
-   - <the step to take → the expected result>
+   - [ ] <the step to take → the expected result>
 
    ## Review
    <verdict and the commit it ran on>
    ```
 
-   Put each fact in one section only, and leave out a section with nothing to say. A door is one-way when a merge can't simply be reverted.
+   When a change adds, removes or rewires how parts connect, make the Summary sketch a Mermaid diagram of only those parts. List only screenshots that exist and checks you actually ran. Put each fact in one section only, and leave out a section or line with nothing to say. A door is one-way when a merge can't simply be reverted.
 7. **Reply** with the PR URL, the review's verdict, and one line on what's left to verify.
