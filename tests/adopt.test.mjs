@@ -203,6 +203,11 @@ test('blocks sandboxed writes to the hooks git runs', () => {
   assert.ok(denyWrite.some((path) => hooksDir.startsWith(join(path.replace(/^~/, home), '/'))));
 });
 
+test('blocks sandboxed writes to the workflows GitHub runs', () => {
+  const { denyWrite } = JSON.parse(read('template/.claude/settings.json')).sandbox.filesystem;
+  assert.ok(denyWrite.includes('./.github'));
+});
+
 test('runs only pull request commands of the GitHub CLI outside the sandbox', () => {
   const { excludedCommands } = JSON.parse(read('template/.claude/settings.json')).sandbox;
   assert.deepEqual(
