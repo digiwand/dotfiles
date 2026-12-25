@@ -20,7 +20,8 @@ Pushing and creating the PR are left out of `allowed-tools` on purpose, so the u
    - **Otherwise:** spawn the `digikit:reviewer` agent with `origin/<base>` as the base and, as its spec, the issue or the user's request if you have one.
      - Run it on Opus (`model: opus`) when the branch changes the harness or more than 10 files.
      - Never tell it to skip or downgrade a finding.
-     - When the branch changes anything under `.claude/`, `.githooks/` or `.github/`, also run the `security-review` skill and count each finding it keeps as a must-fix.
+
+   Unless already reviewed, also run the `security-review` skill when the branch changes anything under `.claude/`, `.githooks/`, `.github/` or a path the repo's CLAUDE.md marks for security review, docs included. Count each finding it keeps as a must-fix.
 
    If the verdict is fix needed, stop before pushing: show the must-fixes and ask how to proceed. If the user says to go ahead anyway, record that in the verdict.
 5. **Push.** `git push -u origin HEAD`. Never `--force`, never `--no-verify`, never to `main`.
