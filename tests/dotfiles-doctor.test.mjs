@@ -11,7 +11,6 @@ const source = fileURLToPath(new URL('..', import.meta.url));
 const { repo, dir, remove } = scratchRepo();
 after(remove);
 for (const path of [
-  'plugins/digikit/lib/git-query.mjs',
   'scripts/dotfiles-doctor.mjs',
   'scripts/find-stale-installs.mjs',
   'template/.githooks',
@@ -55,6 +54,32 @@ test('passes when everything is current', () => {
   const result = doctor();
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
   assert.match(result.stdout, /^OK /);
+});
+
+test('says the plugin comparison is as of the last fetch, whatever it finds', () => {
+  for (const version of [latest, old]) {
+    install(version);
+    assert.match(doctor().stdout, /as of your last fetch/);
+  }
+});
+
+test('reports a hook the template dropped, with the file to delete', () => {
+  write(hooks, 'post-checkout', 'old');
+  assert.match(doctor().stdout, /post-checkout hook is no longer in.*\n {6}fix: rm '.*\/githooks\/post-checkout'/);
+});
+
+test('ignores Finder files beside the hooks', () => {
+  write(repo, 'template/.githooks/.DS_Store', 'x');
+  assert.equal(doctor().status, 0);
+  rmSync(join(repo, 'template/.githooks/.DS_Store'));
+});
+
+test('reads home-links as the shell scripts do, and refuses a bad line', () => {
+  write(repo, 'home-links', '  # indented comment\n  zsh/zshrc .zshrc\n');
+  assert.equal(doctor().status, 0);
+  write(repo, 'home-links', 'zsh/zshrc\n');
+  assert.match(doctor().stdout, /ERROR couldn't check the links: home-links: expected two paths/);
+  write(repo, 'home-links', '# comment\nzsh/zshrc .zshrc\n');
 });
 
 test('reports a file where a link belongs', () => {

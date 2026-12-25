@@ -1,6 +1,6 @@
 // Decides which installed copies are behind this repo.
 
-const PLUGIN = 'digikit@digiwand-dotfiles';
+export const PLUGIN = 'digikit@digiwand-dotfiles';
 const UPDATE = `claude plugin update ${PLUGIN} --scope project`;
 
 /** A word the shell reads as is. */
@@ -16,14 +16,22 @@ function staleLinks(repoRoot, links) {
 }
 
 /** `installed` is null when no repo was ever adopted; hook contents are keyed by file name. */
-function staleHooks(repoRoot, { installed, template }, adoptedRepo) {
+function staleHooks(repoRoot, { dir, installed, template }, adoptedRepo) {
   if (installed === null) return [];
-  return Object.keys(template)
+  const changed = Object.keys(template)
     .filter((name) => installed[name] !== template[name])
     .map((name) => ({
       problem: `the installed ${name} hook differs from template/.githooks`,
       fix: `${quote(`${repoRoot}/scripts/digikit-adopt`)} ${adoptedRepo ? quote(adoptedRepo) : '<an adopted repo>'}`,
     }));
+  // digikit-adopt copies over the folder and removes nothing, so a dropped hook has to be deleted by hand.
+  const dropped = Object.keys(installed)
+    .filter((name) => !Object.hasOwn(template, name))
+    .map((name) => ({
+      problem: `the installed ${name} hook is no longer in template/.githooks`,
+      fix: `rm ${quote(`${dir}/${name}`)}`,
+    }));
+  return [...changed, ...dropped];
 }
 
 /** `commitsBehind` counts plugin changes the install lacks, or is null when its version is unknown here. */

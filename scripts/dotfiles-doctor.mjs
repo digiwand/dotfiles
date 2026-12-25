@@ -10,17 +10,18 @@ import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git } from '../plugins/digikit/lib/git-query.mjs';
-import { findStaleInstalls } from './find-stale-installs.mjs';
+// Imports only from scripts/, which sandboxed commands can't write: this runs outside the sandbox.
+import { findStaleInstalls, PLUGIN } from './find-stale-installs.mjs';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 function readLinks() {
   return readFileSync(join(repoRoot, 'home-links'), 'utf8')
     .split('\n')
-    .filter((line) => line.trim() !== '' && !line.startsWith('#'))
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
     .map((line) => {
-      const [source, dest, ...extra] = line.trim().split(/\s+/);
+      const [source, dest, ...extra] = line.split(/\s+/);
       if (!dest || extra.length) throw new Error(`home-links: expected two paths, got: ${line}`);
       const path = join(homedir(), dest);
       const stat = lstatSync(path, { throwIfNoEntry: false });
@@ -29,12 +30,18 @@ function readLinks() {
     });
 }
 
+/** Each file's content by name. Dotfiles such as .DS_Store aren't hooks, and digikit-adopt doesn't copy them. */
 const readFolder = (dir) =>
-  Object.fromEntries(readdirSync(dir).map((name) => [name, readFileSync(join(dir, name), 'utf8')]));
+  Object.fromEntries(
+    readdirSync(dir)
+      .filter((name) => !name.startsWith('.'))
+      .map((name) => [name, readFileSync(join(dir, name), 'utf8')]),
+  );
 
 function readHooks() {
   const installed = join(homedir(), '.local/share/digikit/githooks');
   return {
+    dir: installed,
     installed: existsSync(installed) ? readFolder(installed) : null,
     template: readFolder(join(repoRoot, 'template', '.githooks')),
   };
@@ -43,8 +50,12 @@ function readHooks() {
 /** How many plugin commits on origin/main the installed version lacks, or null when git can't tell. */
 function countCommitsBehind(version) {
   if (!/^[0-9a-f]{7,40}$/.test(version)) return null;
-  const count = git(['rev-list', '--count', `${version}..origin/main`, '--', 'plugins/digikit'], repoRoot);
-  return count === null ? null : Number(count);
+  const args = ['rev-list', '--count', `${version}..origin/main`, '--', 'plugins/digikit'];
+  try {
+    return Number(execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+  } catch {
+    return null; // reported as a version this clone doesn't know
+  }
 }
 
 function readPlugins() {
@@ -53,7 +64,7 @@ function readPlugins() {
   );
   if (!Array.isArray(listed)) throw new Error('claude plugin list --json did not print a list');
   return listed
-    .filter((plugin) => plugin?.id === 'digikit@digiwand-dotfiles')
+    .filter((plugin) => plugin?.id === PLUGIN)
     .map(({ projectPath, version }) => {
       if (typeof projectPath !== 'string' || typeof version !== 'string')
         throw new Error('claude plugin list --json: a digikit entry has no projectPath or version');
@@ -72,13 +83,12 @@ const attempt = (what, read, fallback) => {
   }
 };
 
-const stale = findStaleInstalls({
-  repoRoot,
-  links: attempt('the links', readLinks, []),
-  hooks: attempt('the git hooks', readHooks, { installed: null, template: {} }),
-  plugins: attempt('the plugin', readPlugins, []),
-});
+const links = attempt('the links', readLinks, []);
+const hooks = attempt('the git hooks', readHooks, { installed: null, template: {} });
+const plugins = attempt('the plugin', readPlugins, []);
+const stale = findStaleInstalls({ repoRoot, links, hooks, plugins });
 for (const { problem, fix } of stale) console.log(`STALE ${problem}\n      fix: ${fix}`);
 for (const error of errors) console.log(`ERROR ${error}`);
-if (!stale.length && !errors.length) console.log('OK nothing is stale (plugin versions as of your last fetch)');
+if (!stale.length && !errors.length) console.log('OK nothing is stale');
+if (plugins.length) console.log('Plugin versions are compared with origin/main as of your last fetch.');
 process.exitCode = stale.length || errors.length ? 1 : 0;
