@@ -25,7 +25,7 @@ function runWithPull(pull, sha) {
   return readFileSync(env.GITHUB_OUTPUT, 'utf8').trim();
 }
 
-const pull = { number: 1, merged_at: 'now', base: { ref: 'main' }, head: { sha: 'head' } };
+const pull = { number: 1, merged_at: 'now', base: { ref: 'main' }, head: { sha: 'head' }, merge_commit_sha: 'merge' };
 
 test('accepts the commit a merged pull request produced', () => {
   assert.equal(runWithPull(pull, 'merge'), 'direct=false');
@@ -33,6 +33,10 @@ test('accepts the commit a merged pull request produced', () => {
 
 test("counts a pull request's own head pushed to main as a direct push", () => {
   assert.equal(runWithPull(pull, 'head'), 'direct=true');
+});
+
+test("counts another commit from a merged pull request's branch as a direct push", () => {
+  assert.equal(runWithPull(pull, 'earlier'), 'direct=true');
 });
 
 test('fails a force push without looking for a pull request', () => {

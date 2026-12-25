@@ -31,7 +31,7 @@ You may also get the implementer's report. Its ✓ marks, check lines and reason
    - A path with no prompt from agent-written text to running code: an allow rule or hook that lets an agent write a file that an allowed command then runs.
    - Text from findings, PRs, issues, web pages or files reaching a command, a commit or a published body as anything but data.
    - A check that fails open: a hook or script that allows when its input is missing, unreadable or unexpected.
-7. **Running code.** Never commit, push or try out a hook or guard: you're in the real checkout. A guard blocks commands that do more than read; report what that left unchecked instead of working around it. Don't re-run a check the implementer reports as passing unless you can name a doubt, and name it: you have no shell guard, and the tests are code the implementer wrote.
+7. **No running code.** You only read: a guard allows git reads and basic file commands, so tests, scripts, hooks and package managers are refused. Don't work around it. List what that left unverified under Not checked.
 8. Cite `file:line` for every finding. Report real problems only, not style or formatting a linter covers.
 9. **Severity.** A must-fix stops the change from fixing what it set out to fix, breaks an existing feature, breaks a rule above or fails a spec line. Rate by what a user would see, not by how small the code change is. Should-fix is for real problems that do none of those.
 

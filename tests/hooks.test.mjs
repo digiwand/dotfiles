@@ -109,6 +109,7 @@ describe('guard-reviewer', () => {
   test('lets a reviewer read', () => {
     assert.equal(bash('cd /tmp && git diff main...HEAD 2>&1 | head -50'), 0);
     assert.equal(bash('git log --oneline > /dev/null'), 0);
+    assert.equal(bash('git ls-files | sort | uniq -c'), 0);
   });
 
   test('blocks a reviewer from changing the checkout', () => {
@@ -118,6 +119,16 @@ describe('guard-reviewer', () => {
       'git -C /tmp init',
       'mkdir w',
       'echo x > file',
+      'GIT push',
+      'gi? push',
+      './git status',
+      'printf %d x',
+      "test -v 'a[x]'",
+      'node -e 1',
+      'npm test',
+      'sort -o out in',
+      'uniq in out',
+      'file -C -m x',
       'cd "$(mktemp -d)" && git init',
       "sh -c 'git push'",
     ])
